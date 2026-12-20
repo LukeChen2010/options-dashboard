@@ -16,7 +16,18 @@ form.onsubmit=async event=>{
  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(field.value),'PBKDF2',false,['deriveKey']);
  const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(data.salt),iterations:600000},raw,{name:'AES-GCM',length:256},false,['decrypt']);
  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(data.iv)},key,bytes(data.body));
- const frame=document.createElement('iframe');frame.title='Options indicators';frame.setAttribute('sandbox','allow-scripts allow-downloads');frame.srcdoc=new TextDecoder().decode(plain);field.value='';document.body.replaceChildren(frame);
+ const frame=document.createElement('iframe');frame.title='Options indicators';frame.setAttribute('sandbox','allow-scripts allow-downloads');
+ const html=new TextDecoder().decode(plain);
+ let width=0,timer;
+ function layout(){
+   const w=document.documentElement.clientWidth;
+   if(width===w)return;
+   width=w;
+   const css=w<840?'<style>html body{width:'+w+'px!important;max-width:100%!important;margin:0!important;padding:10px!important}html body .grid{grid-template-columns:minmax(0,1fr)}#asof{white-space:normal}</style>':'';
+   frame.srcdoc=html.replace('</head>',css+'</head>').replaceAll('innerWidth',String(w));
+ }
+ field.value='';document.body.replaceChildren(frame);layout();
+ window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(layout,200)});
  }catch(e){msg.textContent=e.name==='OperationError'?'Unable to unlock. Check your passphrase.':'Snapshot unavailable. Please reload and try again.';button.disabled=false;}
 };
 </script></body></html>
