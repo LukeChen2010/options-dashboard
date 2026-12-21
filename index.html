@@ -76,53 +76,57 @@ $('save').onclick=()=>{
 
 for(const t of Object.keys(P))$('ticker').append(new Option(t,t));$('ticker').onchange=()=>{state.ticker=$('ticker').value;state.index=P[state.ticker].price.data.length-1;state.hidden.clear();render()};$('session').oninput=()=>{state.index=+$('session').value;render()};state.index=P[state.ticker].price.data.length-1;render();
 </script><style>
-#m-nav{display:flex;gap:5px;margin:12px 0;background:#e6edf3;padding:4px;border-radius:10px}
-#m-nav button,#margin button{border:1px solid var(--line);border-radius:7px;padding:9px;background:white;color:var(--fg);font:inherit}
-#m-nav button{flex:1;font-weight:650;background:none;border-color:transparent}
-#m-nav [aria-pressed=true]{background:#102c40;color:white}
-#margin{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#margin .box,#margin details{padding:16px;background:white;border:1px solid var(--line);border-radius:11px;margin:12px 0;min-width:0}
+/* Inherit the options report's panel, text, divider and heading styles. */
+#m-nav,#margin{--surface:#f5f7fa;--tint:#eaf5f3;--accent:#07665d;--border:#778696;--focus:#165ca9;--blue:#165ca9;--orange:#994308;--purple:#733ba0;--green:#006457;--rose:#ac2446;--grid:#8797a7;--bull:#daf4ec;--correction:#c2e6ff;--bear:#ffdbd5;--recovery:#efe4ff;--transition:#ffedc9;color:var(--fg)}
+#m-nav{display:flex;gap:5px;margin:12px 0;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#m-nav button,#margin button:not(.keys button),#margin select,#margin input:not([type=range]){font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--border);border-radius:7px;padding:8px;max-width:100%}
+#m-nav button{flex:1;font-weight:650;border-color:transparent}
+#m-nav button[aria-pressed=true]{background:#102c40;color:white}
+#margin{font-variant-numeric:tabular-nums;overflow-wrap:anywhere;background:var(--surface)}
+#margin header{color:white}
+#m-range{color:#ffdc91}
+#margin .box,#margin details{padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:12px 0;min-width:0}
+#margin .grid{align-items:start;margin:12px 0}
 #margin .grid .box{margin:0}
 #margin .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:10px;margin:10px 0}
-#margin .tile{background:#ecf6f4;padding:13px;border-radius:8px;min-width:0}
-#margin strong{color:#006457;display:block;font-size:17px;margin:5px 0}
+#margin .tile,#margin .tip{background:var(--tint);padding:12px;border-radius:8px;min-width:0;line-height:1.55}
+#margin strong{color:var(--accent);display:block;font-size:17px;margin:5px 0}
 #margin summary{cursor:pointer;font-weight:650}
-#margin .warn{background:#fff1d4;color:#784000;padding:10px;border-radius:6px}
-#margin label{color:var(--muted);font-size:13px}
-#margin input:not([type=range]){width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;font-size:16px;margin-top:4px}
-#margin .scroll{overflow:auto}#margin td,#margin th{padding:9px;font-size:13px}
-#margin tr>*:first-child{position:sticky;left:0;background:#edf3f7}
-#margin .loss{background:#ffe4da;color:#942e16}#margin .red{background:#a72e32;color:white}
-#margin .keys{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
-#margin .keys button{font-size:12px;border-left:4px solid;min-height:34px}
-#margin .keys [aria-pressed=false]{opacity:.55;text-decoration:line-through}
-#margin .tip{font-size:13px;line-height:1.65;min-height:48px;background:#f2f6fa;border-radius:6px;padding:8px}
-#margin svg text{font:12px system-ui;fill:#465c70}
-#margin svg{touch-action:pan-y;overflow:hidden}
-#margin pre{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:600px){#margin .box,#margin details{padding:10px}#margin .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#margin strong{font-size:15px}#margin .tile{padding:9px}}
-#margin .controls{position:sticky;top:0;z-index:8;background:#edf4fc;padding:8px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#margin #m-slider{flex:1;min-width:70px}
-#margin .grid{align-items:start}#margin button,#margin summary,#margin input{scroll-margin-top:110px}
-#margin .m-guide{padding:10px;line-height:1.55}
-#margin .m-guide p{max-width:72ch}
-#margin .scroll{max-height:460px}
-#margin .scroll thead th{position:sticky;top:0;background:#e1eef8;color:#142e40;z-index:2}
+#margin .warn{background:#fff1d4;color:#643500;padding:10px;border-radius:6px}
+#margin .loss{background:#ffe4da;color:#842813}
+#margin .red{background:#9e2531;color:white}
+#margin :is(.warn,.loss,.red) strong{color:inherit}
+#margin label{color:var(--fg);font-size:14px}
+#margin input:not([type=range]){width:100%;font-size:16px;margin-top:4px}
+#margin input::placeholder{color:var(--muted);opacity:1}
+#margin .scroll{overflow:auto;max-height:460px;margin:10px 0}
+#margin table,#margin option{background:var(--panel);color:var(--fg)}
+#margin td,#margin th{border-color:var(--line)}
+#margin tr>*:first-child{position:sticky;left:0;background:var(--surface);text-align:left}
+#margin .scroll thead th{position:sticky;top:0;background:var(--surface);color:var(--muted);z-index:2}
 #margin .scroll thead th:first-child{z-index:3}
-#margin select{padding:8px;max-width:100%}
-#margin .keys button{min-height:42px}
+#margin .keys button{min-height:34px;font-size:13px}
+#margin .keys button::before{content:"";width:24px;flex:none;border-top:3px var(--pattern) var(--series)}
+#margin .keys [aria-pressed=false]{opacity:1;color:var(--muted);text-decoration:line-through}
+#margin .keys [aria-pressed=false]::before{border-color:var(--muted)}
+#margin .tip{font-size:13px;min-height:48px;margin-top:7px}
+#margin svg text{font:12px system-ui,sans-serif;fill:var(--fg)}
+#margin svg{touch-action:pan-y;overflow:hidden;background:var(--panel);border-radius:5px}
+#margin pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#margin .controls{position:sticky;top:0;z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+#margin #m-slider{flex:1;min-width:70px}
+#margin button,#margin summary,#margin input{scroll-margin-top:110px}
+#margin .m-guide{line-height:1.55;margin-bottom:0}
+#margin .m-guide p{max-width:72ch}
 #margin .regime{display:flex;gap:6px;flex-wrap:wrap}
-#margin .regime span{padding:5px;color:#102c40;font-size:13px;border-radius:4px}
-#margin svg{background:#fff;border-radius:5px}
-#margin button:focus-visible,#margin summary:focus-visible{outline:3px solid #1584ba}
+#margin .regime span{padding:5px;color:var(--fg);font-size:13px;border-radius:4px}
+#m-nav button:focus-visible,#margin :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#margin button:hover,#margin summary:hover,#m-nav button:hover{text-decoration:underline}
+@media(max-width:600px){#margin .box,#margin details{padding:10px}#margin .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#margin strong{font-size:15px}#margin .tile{padding:9px}}
 @media(prefers-color-scheme:dark){
- #margin{color:#f4f7fa;--muted:#c4d3e3;--fg:#f4f7fa}
- #margin .box,#margin details,#margin button,#m-nav,#m-nav button{background:#162637;color:#f4f7fa}
- #m-nav [aria-pressed=true]{background:#205578}
- #margin .tile,#margin .controls,#margin .tip,#margin tr>*:first-child{background:#253951;color:#f4f7fa}
- #margin strong{color:#82eee0}
- #margin td,#margin th{color:#f4f7fa}
- #margin .warn,#margin .loss{color:#571d00}
+ #margin{color-scheme:dark;--fg:#f0f5fa;--muted:#c2cfdf;--line:#45576b;--panel:#162637;--surface:#0c1927;--tint:#183934;--accent:#89ead6;--border:#879db3;--focus:#93ceff;--blue:#87caff;--orange:#ffba77;--purple:#dab4ff;--green:#6fe1c3;--rose:#ff97ad;--grid:#778ca1;--bull:#123f39;--correction:#163957;--bear:#502931;--recovery:#382c53;--transition:#493718;padding:10px;border-radius:10px}
+ #margin .warn{background:#493718;color:#ffe4a7}
+ #margin .loss{background:#55282c;color:#ffd6cf}
 }
 </style>
 <section id="margin" hidden>
@@ -352,7 +356,7 @@ function performance(){
    const {dates,results}=perf[el('mode').value],idx=+el('line').value
    function graph(k,title){
      const v=[results[0][k],results[idx][k]],lo=Math.min(...v.flat()),hi=Math.max(...v.flat())
-     return `<h3>${title}</h3><svg viewBox="0 0 620 195" width="100%" aria-label="${title}"><text x="3" y="16">${fmt(hi,1)}</text><text x="3" y="161">${fmt(lo,1)}</text>${v.map((arr,i)=>'<polyline stroke="'+(i?'#b45309':'#1661a1')+'" fill="none" stroke-width="2.2" '+(i?'':'stroke-dasharray="5 4"')+' points="'+arr.map((n,j)=>(95+510*j/Math.max(1,dates.length-1)).toFixed(1)+','+(16+141*(hi-n)/(hi-lo||1)).toFixed(1)).join(' ')+'"/>').join('')}<text x="95" y="184">${dates[0]}</text><text x="607" y="184" text-anchor="end">${dates.at(-1)}</text></svg>`
+     return `<h3>${title}</h3><svg viewBox="0 0 620 195" width="100%" aria-label="${title}"><text x="3" y="16">${fmt(hi,1)}</text><text x="3" y="161">${fmt(lo,1)}</text>${v.map((arr,i)=>'<polyline stroke="'+(i?'var(--orange)':'var(--blue)')+'" fill="none" stroke-width="2.2" '+(i?'':'stroke-dasharray="5 4"')+' points="'+arr.map((n,j)=>(95+510*j/Math.max(1,dates.length-1)).toFixed(1)+','+(16+141*(hi-n)/(hi-lo||1)).toFixed(1)).join(' ')+'"/>').join('')}<text x="95" y="184">${dates[0]}</text><text x="607" y="184" text-anchor="end">${dates.at(-1)}</text></svg>`
    }
    const val=(v,k)=>v==null?'—':fmt(v*([0,1,2,3,10,11,12,13,15,22,23,24].includes(k)?100:1))
    el('results').innerHTML=`<p>${dates[0]} – ${dates.at(-1)} · Blue dashed baseline / orange ${labels[idx]} · Monthly samples, daily metrics</p>`+
@@ -473,12 +477,12 @@ function guide(j){
  const short=['Compare the close with the long trend before looking for a rebound.','Negative values indicate a close below the average.','More negative means unusually far below the historical gap.','Distance is measured in typical daily price ranges.','Compare losses from the monthly and annual closing highs.','HV21 sets the volatility ceiling. IV measures option pricing.','Above 1× the numerator exceeds the baseline.','The lower of the two ceilings limits exposure.','Opportunity can exceed the final permitted allocation.','Compare potential recovery after interest with the minimum.']
  return legend+'<p>'+short[j]+'</p><details class="m-guide"><summary>'+title+'</summary><p>'+definition+'</p><p><b>How to read it</b> '+reading+'</p><p>Horizontal guides · '+(specs[j][3].join(' / ')||'price scale')+' '+specs[j][1]+'</p></details>'
 }
-const regimes={'Strong bull':'#daf4ec','Bull correction':'#c2e6ff','Bear market':'#ffdbd5','Early recovery':'#efe4ff','Transition':'#ffedc9','Other bullish configuration':'#eef2f7'}
+const regimes={'Strong bull':'var(--bull)','Bull correction':'var(--correction)','Bear market':'var(--bear)','Early recovery':'var(--recovery)','Transition':'var(--transition)','Other bullish configuration':'var(--surface)'}
 function stroke(k){
  if(['ema','s20','s50','s200','hv10','hv21','hv30'].includes(k))return '7 4'
  return ''
 }
-const colors=['#165ca9','#bb5b14','#7b47ae','#007766','#b73756']
+const colors=['var(--blue)','var(--orange)','var(--purple)','var(--green)','var(--rose)']
 const slider=el('slider'),disabled=new Set()
 slider.max=slider.value=R.length-1
 slider.value=R.length-1
@@ -505,7 +509,7 @@ function inspect(i){
 function charts(){
  if(pane.hidden)return
  const opened=[...pane.querySelectorAll('.m-guide')].map(e=>e.open)
- el('charts').innerHTML=specs.map(([title,unit],j)=>`<section class="box"><h2>${title}</h2><div class="keys" id="m-keys${j}"></div><div id="m-svg${j}"></div><div class="tip" id="m-tip${j}"></div>${guide(j)}</section>`).join('')
+ el('charts').innerHTML=specs.map(([title,unit],j)=>`<section class="box"><h2>${title}</h2><div class="keys legend" id="m-keys${j}"></div><div id="m-svg${j}"></div><div class="tip" id="m-tip${j}"></div>${guide(j)}</section>`).join('')
  specs.forEach(([title,unit,keys,lines],j)=>{
    pane.querySelectorAll('.m-guide')[j].open=!!opened[j]
    const div=el('svg'+j),W=Math.max(250,div.clientWidth),w=W-72,h=235,X=r=>52+pos(r)*w
@@ -518,7 +522,7 @@ function charts(){
    for(const a of [lo,hi])if(ticks.every(b=>Math.abs(Y(b)-Y(a))>14))ticks.push(a)
    let svg=`<svg role="img" aria-label="${title}, ${unit}, ${start} to ${end}" viewBox="0 0 ${W} 305"><text x="3" y="14">${unit}</text>`
    if(!j)R.forEach((r,i)=>{
-     const fill=({'Strong bull':'#daf4ec','Bull correction':'#c2e6ff','Bear market':'#ffdbd5','Early recovery':'#efe4ff','Transition':'#ffedc9'})[r.regime]||'#eef2f7'
+     const fill=regimes[r.regime]||'var(--surface)'
      svg+=`<rect x="${X(r)}" y="24" width="${(R[i+1]?X(R[i+1]):W-19)-X(r)}" height="235" fill="${fill}"/>`
    })
    if(j>0&&j<5)lines.slice(1).forEach((v,i)=>{
@@ -527,7 +531,7 @@ function charts(){
    let prior=-100
    ticks.sort((a,b)=>a-b).forEach(v=>{
      const y=Y(v)
-     svg+=`<path d="M52 ${y}h${w}" stroke="${v?'#a4b5c4':'#466074'}" stroke-dasharray="4 4"/>`
+     svg+=`<path d="M52 ${y}h${w}" stroke="${v?'var(--grid)':'var(--muted)'}" stroke-dasharray="4 4"/>`
      if(Math.abs(y-prior)>12){svg+=`<text x="47" y="${y+4}" text-anchor="end">${+v.toFixed(2)}</text>`;prior=y}
    })
    const n=W<420?3:5
@@ -538,8 +542,8 @@ function charts(){
    svg+=`<text x="${W/2}" text-anchor="middle" y="300">Session date · MM-DD</text>`
    Object.entries(keys).forEach(([k,name],a)=>{
      const btn=document.createElement('button'),on=series.includes(k)
-     btn.style.borderLeftColor=colors[a]
-     btn.style.borderLeftStyle=stroke(k)?'dashed':'solid'
+     btn.style.setProperty('--series',colors[a])
+     btn.style.setProperty('--pattern',stroke(k)?'dashed':'solid')
      btn.title=(stroke(k)?'Dashed':'Solid')+' line · selected session · toggle visibility'
      btn.textContent=name+' '+fmt(x[k],2,unit.startsWith('%')?'%':'')
      btn.setAttribute('aria-pressed',on)
@@ -557,10 +561,10 @@ function charts(){
      svg+=`<path data-key="${k}" d="${d}" fill="none" stroke="${colors[a]}" stroke-width="2.1" ${stroke(k)?'stroke-dasharray="'+stroke(k)+'"':''}/>`
    })
    if([0,8].includes(j))R.forEach(r=>{
-     if(r.event)svg+=`<circle cx="${X(r)}" cy="${Y(j?r.model||0:r.p)}" r="5" fill="${r.confirmed?'#00745e':r.event.startsWith('Armed')?'#ca8b14':'#c33835'}"><title>${r.event}</title></circle>`
+     if(r.event)svg+=`<circle cx="${X(r)}" cy="${Y(j?r.model||0:r.p)}" r="5" fill="${r.confirmed?'var(--green)':r.event.startsWith('Armed')?'var(--orange)':'var(--rose)'}"><title>${r.event}</title></circle>`
    })
    if(!values.length)svg+=`<text x="${W/2}" text-anchor="middle" y="132">No complete observations</text>`
-   div.innerHTML=svg+`<path id="m-cursor${j}" data-w="${w}" d="M0 24v235" stroke="#173c52" stroke-dasharray="2 3"/></svg>`
+   div.innerHTML=svg+`<path id="m-cursor${j}" data-w="${w}" d="M0 24v235" stroke="var(--fg)" stroke-dasharray="2 3"/></svg>`
    div.onpointermove=div.onpointerdown=e=>{
      const fraction=(e.clientX-div.getBoundingClientRect().left-52)/w
      inspect(R.reduce((i,r,b)=>Math.abs(pos(r)-fraction)<Math.abs(pos(R[i])-fraction)?b:i,0))
