@@ -116,18 +116,15 @@ for(const t of Object.keys(P))$('ticker').append(new Option(t,t));$('ticker').on
 #margin .controls{position:sticky;top:0;z-index:8;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
 #margin #m-slider{flex:1;min-width:70px}
 #margin button,#margin summary,#margin input{scroll-margin-top:110px}
-#margin .m-guide{line-height:1.55;margin-bottom:0}
 #margin .m-guide p{max-width:72ch}
 #margin .regime{display:flex;gap:6px;flex-wrap:wrap}
 #margin .regime span{padding:5px;color:var(--fg);font-size:13px;border-radius:4px}
 #m-nav button:focus-visible,#margin :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 #margin button:hover,#margin summary:hover,#m-nav button:hover{text-decoration:underline}
 @media(max-width:600px){#margin .box,#margin details{padding:10px}#margin .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#margin strong{font-size:15px}#margin .tile{padding:9px}}
-@media(prefers-color-scheme:dark){
- #margin{color-scheme:dark;--fg:#f0f5fa;--muted:#c2cfdf;--line:#45576b;--panel:#162637;--surface:#0c1927;--tint:#183934;--accent:#89ead6;--border:#879db3;--focus:#93ceff;--blue:#87caff;--orange:#ffba77;--purple:#dab4ff;--green:#6fe1c3;--rose:#ff97ad;--grid:#778ca1;--bull:#123f39;--correction:#163957;--bear:#502931;--recovery:#382c53;--transition:#493718;padding:10px;border-radius:10px}
- #margin .warn{background:#493718;color:#ffe4a7}
- #margin .loss{background:#55282c;color:#ffd6cf}
-}
+#margin,#m-nav{color-scheme:light}
+#margin .lesson strong{font-size:inherit;margin:0}
+#margin .lesson p{line-height:1.55}
 </style>
 <section id="margin" hidden>
 <header><small>QQQ · TACTICAL RESEARCH</small><h1>QQQ Margin Strategy</h1><div id="m-range"></div></header>
@@ -141,7 +138,7 @@ for(const t of Object.keys(P))$('ticker').append(new Option(t,t));$('ticker').on
 <button id="m-reset">Clear local scenario</button></details>
 <div class="box"><h2>Entry requirements</h2><div id="m-levels"></div></div>
 <div class="controls"><label for="m-slider">Inspect session</label><input type="range" min="0" id="m-slider"><b id="m-date"></b><button id="m-latest">Latest session</button></div>
-<div><button id="m-expand">Expand all</button> <button id="m-collapse">Collapse all</button> <button id="m-resetkeys">Reset chart visibility</button></div>
+<div><button id="m-resetkeys">Reset chart visibility</button></div>
 <div class="grid" id="m-charts"></div>
 <details open><summary>Historical strategy performance</summary><div id="m-perf"></div></details>
 <details><summary>Historical data completeness</summary><div id="m-quality"></div></details>
@@ -451,7 +448,7 @@ const specs=[
 ]
 const guides=[
  ['Trend and confirmation','The solid line is the QQQ closing price. Each dashed SMA is the mean of the last 20, 50 or 200 closes. EMA10 gives the newest close 2/11 of the weight and carries forward 9/11 of the prior average, so it responds quickly to a rebound.',
- 'The model compares SMA200 with its value '+c.slope+' sessions ago. Above a rising SMA200, a close at or below SMA50 is a bull correction. At or below a rising SMA200 the regime is Transition. With a flat or falling SMA200, the same split distinguishes early recovery above it from a bear market below or at it. An EMA10 cross can confirm an armed level, but cannot create one.'],
+ 'The model compares SMA200 with its value '+c.slope+' sessions ago. Above a rising SMA200, a close at or below SMA50 is a bull correction. At or below a rising SMA200 the regime is Transition. With a flat or falling SMA200, the same split distinguishes early recovery above it from a bear market below or at it. In a strong bull market the close is above SMA50, which is above a rising SMA200.'],
  ['Distance from trend','Each line shows 100 × (close ÷ SMA − 1). Zero means price equals that average. A reading of −5% means QQQ closed 5% below it. SMA20 tracks a shorter swing, SMA50 measures the pullback used for entry, and SMA200 provides long-term context.',
  'A gap can narrow because the average falls, even when price barely moves. Compare the price chart before interpreting a smaller gap as a recovery. The shaded levels are references. Entry also requires an unusual Z50 and a deep enough 63-session drawdown.'],
  ['How unusual is the gap?','Z20 and Z50 compare today’s percentage gap with the previous '+c.z+' gaps for the same average. Subtract their mean and divide by their sample standard deviation. Today is excluded from that baseline. Zero means a typical gap, which may differ from a price sitting on its average.',
@@ -459,23 +456,46 @@ const guides=[
  ['Distance in daily ranges','True range is the largest of the high–low range and the absolute gaps from the previous close to today’s high and low. Wilder ATR starts with the mean of '+c.atr+' true ranges. Each new range then receives 1/'+c.atr+' of the weight.',
  'The chart divides close minus SMA20 or SMA50 by ATR. A value of −2 puts price two typical ranges below the average. A volatility surge can shrink this reading without a rebound. The model also uses '+c.stop+' ATR for initial stop distance. An overnight gap can exceed it.'],
  ['Loss from a rolling peak','Each line uses the highest closing price in the last 21 or 252 sessions, including the selected close. Drawdown equals 100 × (close ÷ peak − 1). Zero is a window high. A 10% decline requires an 11.11% gain to recover.',
- 'The two windows approximate one month and one year. A drawdown can improve when an old peak leaves the window even if QQQ stays flat. Toggle a legend item to isolate a line.'],
+ 'The two windows approximate one trading month and one trading year. A drawdown can improve when an old peak leaves the window even if QQQ stays flat. Toggle a legend item to isolate a line.'],
  ['Expected and realized movement','Solid IV30 is the annualized volatility implied by near-the-money options over roughly 30 calendar days. Dashed HV10, HV21 and HV30 measure the sample standard deviation of daily log returns over trading sessions, multiplied by √252 and shown as percentages.',
  'HV10 responds fastest to a shock. HV21 sets the borrowing ceiling. HV30 gives a slower comparison with IV30. Higher volatility describes the size of moves in either direction. A percentile compares today with the prior 252 valid consecutive observations. A dash means the history is incomplete.'],
  ['Comparing volatility horizons','HV10/HV30 compares recent realized movement with the longer baseline. At 1.20×, short-term volatility is 20% higher. From '+c.accel[0]+'× through '+c.accel[1]+'× the model halves available entry room. Above that range it blocks additions.',
  'IV30/HV21 and IV30/HV30 compare option pricing with two realized windows. A ratio above 1 means implied volatility exceeds the historical measure. The ratio may rise simply because realized volatility fell. These comparisons do not predict price direction.'],
- ['How the ceiling changes','The step line maps annualized HV21 to maximum extra exposure. '+c.vol.map(([v,l],i)=>(i?c.vol[i-1][0]+'% to below ':'Below ')+v+'% → '+l+'%').join(' · ')+'. At '+c.vol.at(-1)[0]+'% or higher the ceiling is zero.',
+ ['How the ceiling changes','The HV21 ceiling maps annualized HV21 to maximum extra exposure. '+c.vol.map(([v,l],i)=>(i?c.vol[i-1][0]+'% to below ':'Below ')+v+'% → '+l+'%').join(' · ')+'. At '+c.vol.at(-1)[0]+'% or higher the ceiling is zero.',
  'The strategy cap is a separate '+c.cap+'% limit. The lower limit applies before trend, risk and financing checks. For example, a 15% ceiling allows at most 1.15× exposure under this simplified model. It does not measure broker buying power.'],
  ['From setup to exposure','Opportunity is the deepest level whose SMA50 gap, Z50 and 63-session drawdown all qualify. Its percentage is an initial target. The volatility ceiling and strategy cap can reduce it. Confirmation, risk budget, whole shares and interest can reduce it further or prevent entry.',
- 'Model shows simulated debit divided by cycle starting equity. It can stay positive after a setup disappears. Local snapshot shows only your latest entered debit divided by current equity. A 10% reading corresponds to 1.10× in a fully invested example. No personal history is inferred.'],
+ 'Model shows simulated debit divided by the simulated portfolio’s current net equity. It can stay positive after a setup disappears. Local snapshot shows only your latest entered debit divided by current equity. A 10% reading corresponds to 1.10× in a fully invested example. No personal history is inferred.'],
  ['Recovery after financing','Gross recovery is 100 × (SMA50 ÷ close − 1), holding the average fixed. Financing uses the published $10,000 debit tier effective on each date, with APR × '+c.days+' ÷ 360 in percentage points. Missing historical rates leave gaps in cost and net recovery.',
  'Net potential subtracts that cost. Compare it with the '+c.minimum+'% minimum. A 5% recovery less 1% interest leaves 4% before other costs. The sizing calculation uses incremental interest on the actual scenario tier, so it can differ. SMA50 moves daily and recovery is uncertain.']
+]
+const applications=[
+ ['Reading the regime shading','What confirms a rebound',
+  'A qualifying pullback starts a '+c.confirm+'-session wait for confirmation. On a later session, QQQ must cross from at or below EMA10 to above it, or close above the highest high of the previous '+c.breakout+' sessions. A rebound above SMA50 can leave too little recovery potential for entry.'],
+ ['Why the gap changes','Checking the first entry level',
+  'If SMA50 is $500 and QQQ closes at $485, the gap is −3%. That meets the first distance threshold of '+c.entries[0][0]+'%. The same close must also meet Z50 of '+c.entries[0][1]+' or lower and a 63-session drawdown of '+c.entries[0][2]+'% or worse. A line crossing alone cannot trigger a purchase.'],
+ ['Reading a negative score','Why the percentage gap still matters',
+  'Suppose the average gap is +1% and the standard deviation is 2 percentage points. A gap of −3% gives (−3 − 1) ÷ 2 = −2. If the standard deviation doubles, the same gap scores −1. The strategy checks both the size of the loss relative to SMA50 and how unusual it is.'],
+ ['Reading the distance','How ATR affects risk',
+  'At a $490 close, a $500 SMA50 and a $5 ATR, the gap is −2 ATR. The initial stop distance is '+c.stop+' × ATR, or $'+(5*c.stop)+' per share in this example. A larger ATR increases the estimated loss per share and can reduce the number of shares the risk budget permits.'],
+ ['Reading the two windows','Reading the peak and recovery figures',
+  'A $450 close against a $500 peak leaves a $50 gap. Recovering it requires $50 ÷ $450, measured from the lower price. The session count shows how long that peak has stood. A new 21-session high can still leave QQQ below its annual peak. Use the date control to compare both windows on the same close.'],
+ ['Reading a volatility change','How volatility affects borrowing',
+  'If HV21 rises from 19% to 21%, the volatility ceiling falls from '+c.vol.find(([v])=>19<v)[1]+'% to '+c.vol.find(([v])=>21<v)[1]+'%. The separate strategy cap may already be lower. IV30 can rise before realized volatility changes, but it does not set the borrowing ceiling. Missing IV history leaves the optional percentile unavailable.'],
+ ['Reading implied versus realized volatility','Distinguishing two types of change',
+  'With HV10 at 30% and HV30 at 20%, the acceleration ratio is 1.50×. With IV30 at 25%, IV30/HV30 is 1.25×. The first ratio changes how much new exposure is allowed. The second gives context for option pricing. Neither ratio measures the size of a price decline.'],
+ ['Applying both limits','When exposure must fall',
+  'Suppose the effective limit stays at 15% and the equity used for sizing falls from $100,000 to $90,000. The dollar limit falls from $15,000 to $13,500. An unchanged $15,000 exposure now exceeds the limit by $1,500. A reduction can be required even when both lines are flat.'],
+ ['Reading model and local exposure','Why opportunity and exposure differ',
+  'A 30% opportunity with a '+c.cap+'% strategy cap and a 15% volatility ceiling leaves at most 15% before other checks. Existing exposure uses some or all of that room. A zero opportunity means no new level qualifies today. The exit rules determine whether an existing position stays open.'],
+ ['Reading the minimum','Checking the cost of waiting',
+  'For example, a 12% annual rate costs 1% over 30 days on a 360-day basis. If the estimated recovery is 3.5%, the remaining 2.5% falls short of the '+c.minimum+'% hurdle. Weekends and holidays accrue interest. A longer wait can erase the remaining advantage even if QQQ eventually reaches the original target.']
 ]
 function guide(j){
  const [title,definition,reading]=guides[j]
  const legend=j===0?'<div class="regime">'+Object.entries(regimes).map(([name,bg])=>'<span style="background:'+bg+'">'+name+'</span>').join('')+'</div>':''
- const short=['Compare the close with the long trend before looking for a rebound.','Negative values indicate a close below the average.','More negative means unusually far below the historical gap.','Distance is measured in typical daily price ranges.','Compare losses from the monthly and annual closing highs.','HV21 sets the volatility ceiling. IV measures option pricing.','Above 1× the numerator exceeds the baseline.','The lower of the two ceilings limits exposure.','Opportunity can exceed the final permitted allocation.','Compare potential recovery after interest with the minimum.']
- return legend+'<p>'+short[j]+'</p><details class="m-guide"><summary>'+title+'</summary><p>'+definition+'</p><p><b>How to read it</b> '+reading+'</p><p>Horizontal guides · '+(specs[j][3].join(' / ')||'price scale')+' '+specs[j][1]+'</p></details>'
+ const [middle,heading,example]=applications[j]
+ const sections=[[title,definition],[middle,reading],[heading,example]]
+ return legend+'<div class="lesson m-guide">'+sections.map(([label,body])=>'<p><strong>'+label+'</strong>'+body+'</p>').join('')+'</div>'
 }
 const regimes={'Strong bull':'var(--bull)','Bull correction':'var(--correction)','Bear market':'var(--bear)','Early recovery':'var(--recovery)','Transition':'var(--transition)','Other bullish configuration':'var(--surface)'}
 function stroke(k){
@@ -508,10 +528,8 @@ function inspect(i){
 }
 function charts(){
  if(pane.hidden)return
- const opened=[...pane.querySelectorAll('.m-guide')].map(e=>e.open)
  el('charts').innerHTML=specs.map(([title,unit],j)=>`<section class="box"><h2>${title}</h2><div class="keys legend" id="m-keys${j}"></div><div id="m-svg${j}"></div><div class="tip" id="m-tip${j}"></div>${guide(j)}</section>`).join('')
  specs.forEach(([title,unit,keys,lines],j)=>{
-   pane.querySelectorAll('.m-guide')[j].open=!!opened[j]
    const div=el('svg'+j),W=Math.max(250,div.clientWidth),w=W-72,h=235,X=r=>52+pos(r)*w
    const series=Object.keys(keys).filter(k=>!disabled.has(j+k))
    const values=R.flatMap(r=>series.map(k=>r[k])).filter(finite)
@@ -688,7 +706,6 @@ el('quality').innerHTML='<p>p = closing price, s = SMA, d = percent deviation, a
 performance()
 el('latest').onclick=()=>inspect(R.length-1)
 el('resetkeys').onclick=()=>{disabled.clear();charts()}
-for(const id of ['expand','collapse'])el(id).onclick=()=>pane.querySelectorAll('.m-guide').forEach(d=>d.open=id==='expand')
 el('input').oninput=update
 el('reset').onclick=()=>{for(const k in inputs)el('i'+k).value='';el('legs').replaceChildren();el('lots').replaceChildren();update()}
 function selectMargin(active){
