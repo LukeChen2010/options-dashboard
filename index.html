@@ -78,6 +78,8 @@
      }))
      if(pending){
        const tag=document.createElement('em');tag.textContent=states[t]?'Pending':'New';chip.append(tag)
+     }else if(states[t]==='PARTIAL'){
+       const tag=document.createElement('em');tag.textContent='IV30 backfill required';chip.append(tag)
      }
        const remove=button('×','Remove '+t,()=>{draft.delete(t);draw();search.focus()})
        remove.className='wl-x';chip.append(remove)
@@ -215,7 +217,7 @@ const missingIV=visibleSymbols.filter(t=>P[t].vol.data.some(r=>r.iv30===null))
 const stale=visibleSymbols.filter(t=>FRESH[t].display==='STALE')
 $('asof').textContent='Target '+(FRESH[state.ticker].target||latest)+'  |  Inspecting '+selected+'  |  End-of-day data'
 const gaps=visibleSymbols.map(t=>FRESH[t]).reduce((n,f)=>n+(f.datasets.prices.missing_volume||0),0)
-document.querySelector('.warning').textContent=(stale.length?'STALE · '+stale.map(t=>t+' through '+P[t].price.data.at(-1).date).join(', ')+'. ':'')+(missingIV.length?'IV30 gaps for '+missingIV.join(', ')+'. IV ratios are unavailable on those dates. ':'')+'Comparison uses '+selected+'. A dash means unavailable. '+(gaps?gaps+' missing volume observations have no effect on indicators.':'')
+document.querySelector('.warning').textContent=(stale.length?'STALE · '+stale.map(t=>t+' through '+P[t].price.data.at(-1).date).join(', ')+'. ':'')+(missingIV.length?'IV30 backfill required for '+missingIV.join(', ')+'. IV ratios are unavailable on those dates. ':'')+'Comparison uses '+selected+'. A dash means unavailable. '+(gaps?gaps+' missing volume observations have no effect on indicators.':'')
 const table=D.createElement('table'),head=table.insertRow()
 const labels=['Symbol','Close ($)','1D %','SMA20','SMA50','SMA100','SMA200','Extension (ATR)','IV30 %','HV21 %','HV30 %','IV / HV30']
 labels.forEach(l=>head.append(el('th',l)))
@@ -927,7 +929,7 @@ setInterval(()=>{if(!pane.hidden)update()},60000)
 
 })()</script><script>
 ;(() => {
-  const snapshot = {"attempted": "2026-12-26T19:37:33.782717+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
+  const snapshot = {"attempted": "2026-12-26T22:21:12.609448+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
   const colors = {Successful:'#b7f5db',Partial:'#ffdc91',Failed:'#ffc4c4','In progress':'#bfe3ff',Skipped:'#dbe2ec'}
   const clock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
   const format = t => t && Number.isFinite(Date.parse(t)) ? clock.format(new Date(t)) : 'Unavailable'
