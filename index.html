@@ -26,7 +26,7 @@
 #wl-note{overflow-wrap:anywhere}
 #wl-link{display:inline-block}
 </style>
-<section id="wl" data-saved="QQQ,VOO" aria-label="Dashboard tickers">
+<section id="wl" data-saved="QQQ" aria-label="Dashboard tickers">
 <div class="wl-line" role="search">
 <label class="wl-search">
 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>
@@ -41,7 +41,7 @@
 </section>
 <script>
 ;(() => {
- const states={"QQQ": "STALE", "VOO": "PENDING"}
+ const states={"QQQ": "STALE"}
  const original=Object.keys(states).sort(), draft=new Set(original)
  const by=id=>document.getElementById('wl-'+id)
  const search=by('search'),note=by('note'),link=by('link')
@@ -926,7 +926,7 @@ setInterval(()=>{if(!pane.hidden)update()},60000)
 
 })()</script><script>
 ;(() => {
-  const snapshot = {"attempted": "2026-12-26T19:25:17.483504+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
+  const snapshot = {"attempted": "2026-12-26T19:28:29.583435+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
   const colors = {Successful:'#b7f5db',Partial:'#ffdc91',Failed:'#ffc4c4','In progress':'#bfe3ff',Skipped:'#dbe2ec'}
   const clock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
   const format = t => t && Number.isFinite(Date.parse(t)) ? clock.format(new Date(t)) : 'Unavailable'
