@@ -21,8 +21,12 @@
 #wl-note{font:13px/1.45 system-ui;color:#506277;margin:8px 0 0}
 #wl .wl-edit{margin-top:10px}
 #wl [hidden]{display:none!important}
+#grid tr.wl-pending td{background:#fff7e4;color:#765211;font-size:13px}
+#grid tr.wl-pending td:first-child{font-weight:bold}
+#wl-note{overflow-wrap:anywhere}
+#wl-link{display:inline-block}
 </style>
-<section id="wl" aria-label="Dashboard tickers">
+<section id="wl" data-saved="QLD,QQQ,QQQM,TQQQ" aria-label="Dashboard tickers">
 <div class="wl-line" role="search">
 <label class="wl-search">
 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg>
@@ -33,7 +37,7 @@
 </div>
 <div id="wl-chips"></div>
 <p id="wl-note" role="status"></p>
-<div class="wl-edit" hidden><a id="wl-link" target="_blank" rel="noopener noreferrer">Review in GitHub ↗</a><button id="wl-reset" type="button">Discard changes</button></div>
+<div class="wl-edit" hidden><a id="wl-link" target="_blank" rel="noopener noreferrer">Save in GitHub ↗</a><button id="wl-reset" type="button">Discard changes</button></div>
 </section>
 <script>
 ;(() => {
@@ -52,7 +56,17 @@
    b.type='button';b.textContent=label;b.title=title;b.setAttribute('aria-label',title);b.onclick=action
    return b
  }
+ const panel=document.getElementById('wl')
+ let watching=null,marginEdited=false
+ const storageKey='options:watchlist:review'
+ function stop(){
+   watching=null
+   try{sessionStorage.removeItem(storageKey)}catch{}
+ }
  function draw(){
+   stop()
+   panel.dataset.draft=[...draft].join(',')
+   if(document.getElementById('ticker'))document.getElementById('ticker').dispatchEvent(new Event('watchlist-change'))
    const chips=by('chips');chips.replaceChildren()
    for(const [i,t] of [...draft].entries()){
      const chip=document.createElement('span');chip.style.setProperty('--c',colors[i%colors.length])
@@ -73,8 +87,11 @@
    }
    const a=original.join(', '),b=[...draft].sort().join(', ')
    link.parentElement.hidden=a===b
+   const added=[...draft].filter(x=>!original.includes(x))
+   const removed=original.filter(x=>!draft.has(x))
+   const changes=[added.length?'Added '+added.join(', '):'',removed.length?'Removed '+removed.join(', '):''].filter(Boolean)
    note.textContent=a===b?'Select a ticker to view its charts. QQQ is required for the margin dashboard.':
-    'Unsaved changes. Open GitHub and click Create to confirm. Saved tickers are public. Charts update after data validation.'
+     changes.join(' · ')+'. Preview only. Click Save in GitHub, then Create to publish the list. New charts require price and IV history.'
    link.removeAttribute('href')
    if(a!==b){
      const params=new URLSearchParams({title:'Update dashboard tickers',body:'Current: '+a+'\nRequested: '+b})
@@ -91,7 +108,61 @@
  search.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}})
  by('add').onclick=add
  by('reset').onclick=()=>{draft.clear();original.forEach(t=>draft.add(t));search.value='';draw();search.focus()}
- draw()
+ function begin(until){
+   watching={base:original.join(','),target:[...draft].sort().join(','),until}
+   try{sessionStorage.setItem(storageKey,JSON.stringify(watching))}catch{}
+   note.textContent='Click Create in GitHub to confirm. This page will check for publication for 10 minutes.'
+ }
+ let busy=false
+ async function check(){
+   const request=watching
+   if(!request||busy||document.hidden)return
+   if(Date.now()>request.until){
+     stop()
+     note.textContent='Update not detected. Check the GitHub request and workflow before trying again.'
+     return
+   }
+   busy=true
+   const controller=new AbortController()
+   const timeout=setTimeout(()=>controller.abort(),12000)
+   try{
+     const url=new URL(location.href)
+     url.hash=''
+     url.searchParams.set('watchlist-check',Date.now())
+     const response=await fetch(url,{cache:'no-store',signal:controller.signal})
+     if(!response.ok)return
+     const current=(await response.text()).match(/<section id="wl" data-saved="([A-Z0-9.,-]+)"/)?.[1]
+     if(request!==watching||!current||current===request.base)return
+     stop()
+     if(current!==request.target){
+       note.textContent='A different list was published. Reload to review it before editing.'
+       return
+     }
+     if(marginEdited||location.hash==='#margin'){
+       note.textContent='Watchlist published. Reload when you are finished with your margin scenario.'
+       return
+     }
+     url.searchParams.delete('watchlist-check')
+     url.searchParams.set('updated',Date.now())
+     url.hash='#options'
+     location.replace(url.href)
+   }catch{ /* A temporary network error should not discard the preview. */ }
+   finally{clearTimeout(timeout);busy=false}
+ }
+ link.addEventListener('click',()=>begin(Date.now()+600000))
+ document.addEventListener('input',e=>{if(e.target.closest('#margin'))marginEdited=true})
+ document.addEventListener('visibilitychange',check)
+ window.addEventListener('focus',check)
+ setInterval(check,20000)
+ document.addEventListener('DOMContentLoaded',()=>{
+   let prior
+   try{prior=JSON.parse(sessionStorage.getItem(storageKey))}catch{}
+   const restored=prior&&prior.base===original.join(',')&&prior.until>Date.now()&&
+      typeof prior.target==='string'&&prior.target.split(',').every(valid)&&prior.target.split(',').includes('QQQ')
+   if(restored){draft.clear();prior.target.split(',').forEach(t=>draft.add(t))}
+   draw()
+   if(restored)begin(prior.until)
+ })
 })()
 </script>
 <div id="grid"></div>
@@ -137,11 +208,14 @@ function render(){compare();const T=P[state.ticker], dates=T.price.data.map(r=>r
 }
 
 ﻿function compare(){
+const editor=$('wl')
+const draft=editor && editor.dataset.draft ? editor.dataset.draft.split(',') : Object.keys(P)
+const visibleSymbols=Object.keys(P).filter(t=>draft.includes(t))
 const i=state.index,selected=P[state.ticker].price.data[i].date
 const latest=Object.values(P).map(a=>a.price.data.at(-1).date).sort().at(-1)
-const stale=Object.keys(P).filter(t=>FRESH[t].display==='STALE')
+const stale=visibleSymbols.filter(t=>FRESH[t].display==='STALE')
 $('asof').textContent='Target '+(FRESH[state.ticker].target||latest)+'  |  Inspecting '+selected+'  |  End-of-day data'
-const gaps=Object.values(FRESH).reduce((n,f)=>n+(f.datasets.prices.missing_volume||0),0)
+const gaps=visibleSymbols.map(t=>FRESH[t]).reduce((n,f)=>n+(f.datasets.prices.missing_volume||0),0)
 document.querySelector('.warning').textContent=(stale.length?'STALE · '+stale.map(t=>t+' through '+P[t].price.data.at(-1).date).join(', ')+'. ':'')+'Comparison uses '+selected+'. A dash means unavailable. '+(gaps?gaps+' missing volume observations have no effect on indicators.':'')
 const table=D.createElement('table'),head=table.insertRow()
 const labels=['Symbol','Close ($)','1D %','SMA20','SMA50','SMA100','SMA200','Extension (ATR)','IV30 %','HV21 %','HV30 %','IV / HV30']
@@ -149,7 +223,7 @@ labels.forEach(l=>head.append(el('th',l)))
 function row(t,j){
 const a=P[t],q=a.price.data[j],v=a.vol.data[j]
 return [t,q.price,j?100*(q.price/a.price.data[j-1].price-1):null,q.sma20,q.sma50,q.sma100,q.sma200,a.extension.data[j].z20,v.iv30,v.hv21,v.hv30,a.relative_vol.data[j].iv_hv30]}
-for(const t of Object.keys(P)){
+for(const t of visibleSymbols){
  const tr=table.insertRow()
  if(t===state.ticker)tr.className='active'
  const j=P[t].price.data.findIndex(r=>r.date===selected)
@@ -158,14 +232,49 @@ for(const t of Object.keys(P)){
  if(k)cell.textContent=v===null?'—':v.toFixed(k===11?3:2)
  else{const b=el('button',t);b.onclick=()=>{state.index=j<0?P[t].price.data.length-1:j;state.ticker=t;$('ticker').value=t;state.hidden.clear();render()};cell.append(b)}})
 }
+for(const t of draft.filter(t=>!Object.hasOwn(P,t))){
+ const tr=table.insertRow()
+ tr.className='wl-pending'
+ tr.insertCell().textContent=t
+ const info=tr.insertCell()
+ info.colSpan=labels.length-1
+ info.style.textAlign='left'
+ info.textContent=editor.dataset.saved.split(',').includes(t)
+   ? 'Pending · Waiting for price and IV history'
+   : 'Preview · Save in GitHub to load data'
+}
 $('grid').replaceChildren(table)
+$('save').disabled=!visibleSymbols.length
 $('save').onclick=()=>{
  const csv=[['Date',...labels]]
- for(const t of Object.keys(P))P[t].price.data.forEach((q,j)=>csv.push([q.date,...row(t,j)]))
+ for(const t of visibleSymbols)P[t].price.data.forEach((q,j)=>csv.push([q.date,...row(t,j)]))
  const a=D.createElement('a');a.href=URL.createObjectURL(new Blob([csv.map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}));a.download='Options-'+latest+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 }
 
+
+$('ticker').addEventListener('watchlist-change',()=>{
+ const listed=$('wl').dataset.draft.split(',')
+ const tickers=Object.keys(P).filter(t=>listed.includes(t))
+ const select=$('ticker')
+ select.replaceChildren(...tickers.map(t=>new Option(t,t)))
+ for(const t of listed.filter(t=>!Object.hasOwn(P,t))){
+   const pending=new Option(t+' (pending)',t)
+   pending.disabled=true
+   select.append(pending)
+ }
+ for(const node of [$('charts'),$('coverage'),$('session').closest('.controls'),document.querySelector('.warning')]){
+   if(node)node.style.display=tickers.length?'':'none'
+ }
+ if(!tickers.length){compare();return}
+ if(!tickers.includes(state.ticker)){
+   state.ticker=tickers.includes('QQQ')?'QQQ':tickers[0]
+   state.index=P[state.ticker].price.data.length-1
+   state.hidden.clear()
+ }
+ select.value=state.ticker
+ render()
+})
 
 for(const t of Object.keys(P))$('ticker').append(new Option(t,t));$('ticker').onchange=()=>{state.ticker=$('ticker').value;state.index=P[state.ticker].price.data.length-1;state.hidden.clear();render()};$('session').oninput=()=>{state.index=+$('session').value;render()};state.index=P[state.ticker].price.data.length-1;render();
 </script><style>
@@ -818,7 +927,7 @@ setInterval(()=>{if(!pane.hidden)update()},60000)
 
 })()</script><script>
 ;(() => {
-  const snapshot = {"attempted": "2026-12-26T19:12:27.843498+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
+  const snapshot = {"attempted": "2026-12-26T19:18:01.766519+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
   const colors = {Successful:'#b7f5db',Partial:'#ffdc91',Failed:'#ffc4c4','In progress':'#bfe3ff',Skipped:'#dbe2ec'}
   const clock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
   const format = t => t && Number.isFinite(Date.parse(t)) ? clock.format(new Date(t)) : 'Unavailable'
