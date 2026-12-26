@@ -723,4 +723,49 @@ window.addEventListener('resize',()=>{
 window.addEventListener('pageshow',()=>{if(!pane.hidden)update()})
 setInterval(()=>{if(!pane.hidden)update()},60000)
 
-})()</script></body></html>
+})()</script><script>
+;(() => {
+  const snapshot = {"attempted":"2026-12-25T03:37:23.642006+00:00","options":"Failed","margin":"Failed","options_success":"2026-12-22T15:36:48Z","margin_success":"2026-12-22T15:36:48Z"}
+  const colors = {Successful:'#b7f5db',Partial:'#ffdc91',Failed:'#ffc4c4','In progress':'#bfe3ff',Skipped:'#dbe2ec'}
+  const clock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+  const format = t => t && Number.isFinite(Date.parse(t)) ? clock.format(new Date(t)) : 'Unavailable'
+  const bars = {}
+  for (const key of ['options','margin']) {
+    const title = document.querySelector(key === 'margin' ? '#margin header h1' : 'header h1')
+    if (!title || Boolean(title.closest('#margin')) !== (key==='margin')) continue
+    const bar = bars[key] = document.createElement('div')
+    bar.setAttribute('role','status')
+    bar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:10px 0;font:13px/1.5 system-ui;color:#edf6ff'
+    title.after(bar)
+  }
+  let latest = snapshot
+  function paint(data) {
+    for (const key of ['options_success','margin_success']) {
+      if (!data[key] && latest[key]) data[key] = latest[key]
+      if (!latest[key] && data[key] && Date.parse(data[key]) <= Date.parse(latest.attempted)) latest[key] = data[key]
+    }
+    if (!(Date.parse(data.attempted) >= Date.parse(latest.attempted))) data = latest
+    for (const [key,bar] of Object.entries(bars)) {
+      if (!Object.hasOwn(colors,data[key])) continue
+      const badge = document.createElement('strong')
+      badge.style.cssText='padding:2px 9px;border-radius:12px;color:#102c40;background:'+colors[data[key]]
+      badge.textContent = data[key]
+      const success = document.createElement('span')
+      success.textContent = 'Last successful refresh · '+format(data[key+'_success'])
+      bar.replaceChildren('Last attempted refresh · '+format(data.attempted),badge,success)
+    }
+    latest = data
+  }
+  paint(snapshot)
+  async function checkStatus() {
+    try {
+      const response = await fetch('./refresh-status.json',{cache:'no-store'})
+      if (response.ok) paint(await response.json())
+    } catch { /* Keep the embedded record when offline. */ }
+  }
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    checkStatus()
+    setInterval(() => { if (!document.hidden) checkStatus() },60000)
+  }
+})()
+</script></body></html>
