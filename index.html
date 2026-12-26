@@ -70,7 +70,7 @@
    const chips=by('chips');chips.replaceChildren()
    for(const [i,t] of [...draft].entries()){
      const chip=document.createElement('span');chip.style.setProperty('--c',colors[i%colors.length])
-     const pending=!['ACTIVE','STALE'].includes(states[t])
+     const pending=!['ACTIVE','STALE'].includes(states[t]) && !(t==='QQQ' && document.getElementById('ticker')?.querySelector('option[value="QQQ"]:enabled'))
      chip.append(button(t,'View '+t,()=>{
        const select=document.getElementById('ticker')
        if(pending||!select){note.textContent=states[t]?'Waiting for validated price and IV history.':'Save this ticker to start collecting data.';return}
@@ -79,18 +79,16 @@
      if(pending){
        const tag=document.createElement('em');tag.textContent=states[t]?'Pending':'New';chip.append(tag)
      }
-     if(t!=='QQQ'){
        const remove=button('×','Remove '+t,()=>{draft.delete(t);draw();search.focus()})
        remove.className='wl-x';chip.append(remove)
-     }else chip.title='QQQ powers the margin dashboard'
      chips.append(chip)
    }
-   const a=original.join(', '),b=[...draft].sort().join(', ')
+   const a=original.join(', ')||'-',b=[...draft].sort().join(', ')||'-'
    link.parentElement.hidden=a===b
    const added=[...draft].filter(x=>!original.includes(x))
    const removed=original.filter(x=>!draft.has(x))
    const changes=[added.length?'Added '+added.join(', '):'',removed.length?'Removed '+removed.join(', '):''].filter(Boolean)
-   note.textContent=a===b?'Select a ticker to view its charts. QQQ is required for the margin dashboard.':
+   note.textContent=a===b?(draft.size?'Select a ticker to view its charts.':'Add a ticker to start your comparison.'):
      changes.join(' · ')+'. Preview only. Click Save in GitHub, then Create to publish the list. New charts require price and IV history.'
    link.removeAttribute('href')
    if(a!==b){
@@ -131,8 +129,8 @@
      url.searchParams.set('watchlist-check',Date.now())
      const response=await fetch(url,{cache:'no-store',signal:controller.signal})
      if(!response.ok)return
-     const current=(await response.text()).match(/<section id="wl" data-saved="([A-Z0-9.,-]+)"/)?.[1]
-     if(request!==watching||!current||current===request.base)return
+     const current=(await response.text()).match(/<section id="wl" data-saved="([A-Z0-9.,-]*)"/)?.[1]
+     if(request!==watching||current===undefined||current===request.base)return
      stop()
      if(current!==request.target){
        note.textContent='A different list was published. Reload to review it before editing.'
@@ -158,8 +156,8 @@
    let prior
    try{prior=JSON.parse(sessionStorage.getItem(storageKey))}catch{}
    const restored=prior&&prior.base===original.join(',')&&prior.until>Date.now()&&
-      typeof prior.target==='string'&&prior.target.split(',').every(valid)&&prior.target.split(',').includes('QQQ')
-   if(restored){draft.clear();prior.target.split(',').forEach(t=>draft.add(t))}
+      typeof prior.target==='string'&&(!prior.target||prior.target.split(',').every(valid))
+   if(restored){draft.clear();prior.target.split(',').filter(Boolean).forEach(t=>draft.add(t))}
    draw()
    if(restored)begin(prior.until)
  })
@@ -209,7 +207,7 @@ function render(){compare();const T=P[state.ticker], dates=T.price.data.map(r=>r
 
 ﻿function compare(){
 const editor=$('wl')
-const draft=editor && editor.dataset.draft ? editor.dataset.draft.split(',') : Object.keys(P)
+const draft=editor && editor.dataset.draft!==undefined ? editor.dataset.draft.split(',').filter(Boolean) : Object.keys(P)
 const visibleSymbols=Object.keys(P).filter(t=>draft.includes(t))
 const i=state.index,selected=P[state.ticker].price.data[i].date
 const latest=Object.values(P).map(a=>a.price.data.at(-1).date).sort().at(-1)
@@ -243,7 +241,8 @@ for(const t of draft.filter(t=>!Object.hasOwn(P,t))){
    ? 'Pending · Waiting for price and IV history'
    : 'Preview · Save in GitHub to load data'
 }
-$('grid').replaceChildren(table)
+$('grid').replaceChildren(draft.length ? table : el('p','Your Options list is empty. Add a symbol above. QQQ remains available on the Margin tab.','muted'))
+if(!visibleSymbols.length)$('asof').textContent=draft.length?'Waiting for validated ticker data':'No tickers selected'
 $('save').disabled=!visibleSymbols.length
 $('save').onclick=()=>{
  const csv=[['Date',...labels]]
@@ -254,7 +253,7 @@ $('save').onclick=()=>{
 
 
 $('ticker').addEventListener('watchlist-change',()=>{
- const listed=$('wl').dataset.draft.split(',')
+ const listed=$('wl').dataset.draft.split(',').filter(Boolean)
  const tickers=Object.keys(P).filter(t=>listed.includes(t))
  const select=$('ticker')
  select.replaceChildren(...tickers.map(t=>new Option(t,t)))
@@ -263,7 +262,7 @@ $('ticker').addEventListener('watchlist-change',()=>{
    pending.disabled=true
    select.append(pending)
  }
- for(const node of [$('charts'),$('coverage'),$('session').closest('.controls'),document.querySelector('.warning')]){
+ for(const node of [$('charts'),$('coverage').previousElementSibling,$('coverage'),$('session').closest('.controls'),document.querySelector('.warning')]){
    if(node)node.style.display=tickers.length?'':'none'
  }
  if(!tickers.length){compare();return}
@@ -927,7 +926,7 @@ setInterval(()=>{if(!pane.hidden)update()},60000)
 
 })()</script><script>
 ;(() => {
-  const snapshot = {"attempted": "2026-12-26T19:22:26.399937+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
+  const snapshot = {"attempted": "2026-12-26T19:25:17.483504+00:00", "options": "Partial", "margin": "Partial", "options_success": null, "margin_success": null}
   const colors = {Successful:'#b7f5db',Partial:'#ffdc91',Failed:'#ffc4c4','In progress':'#bfe3ff',Skipped:'#dbe2ec'}
   const clock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
   const format = t => t && Number.isFinite(Date.parse(t)) ? clock.format(new Date(t)) : 'Unavailable'
