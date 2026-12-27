@@ -30,7 +30,7 @@ function render(){summary();const dates=T.price.data.map(r=>r.date), end=day(dat
  ['Using the bands','Only the SMA20 distance is compared with the configured put and call bands. SMA50 gives a longer reference. A band describes the underlying price relative to its trend. It does not specify an option strike or predict a reversal.']],
  vol:[
  ['Selected comparison',v.iv30===null?'IV30 unavailable for this session. HV30 is '+f(v.hv30)+'%.':'IV30 is '+f(v.iv30)+'% versus HV30 of '+f(v.hv30)+'%, a difference of '+signed(v.iv30-v.hv30)+' percentage points.'],
- ['Implied volatility','IV30 is the provider’s annualized 30-calendar-day at-the-money (ATM) implied volatility. ATM means the strike is near the underlying price. IV is the volatility input that makes an option pricing model match market prices. An individual strike and expiry can have a different IV.'],
+ ['Implied volatility','IV30 is annualized 30-calendar-day at-the-money (ATM) implied volatility. ATM means the strike is near the underlying price. IV is the volatility input that makes an option pricing model match market prices. An individual strike and expiry can have a different IV.'],
  ['Historical volatility','HV10, HV21 and HV30 measure realized movement over 10, 21 and 30 trading sessions. For each day take the natural log of close divided by prior close. Multiply the sample standard deviation of those returns by the square root of 252, then by 100 for percent.'],
  ['Reading a move','Rising IV means options price in more uncertainty. Rising HV means returns have become more dispersed. HV10 reacts quickly to a large move and can fall when it leaves the window. Neither line predicts direction. An annualized percentage is not a forecast of the next month’s return.']],
  relative_vol:[
@@ -651,7 +651,7 @@ function update(){
  const direction=s.qqq+s.putD-s.call+2*s.qld+3*s.tqqq
  const amount=s.debt+s.add,rate=apr(book,end,amount,s.override)
  const simple=!s.other&&!s.qld&&!s.tqqq&&!s.put&&!s.call&&!s.putD&&Math.abs(s.balance)<.01
- const warning=[!finite(x.ivRank)?'Optional IV percentile incomplete · see data completeness.':'',!packet.performance['10']||packet.performance.failed?'Historical comparison incomplete.':!packet.performance.distributions?'Price-only simulation. Dividends unavailable.':'',bad?'Check equity and debit together, holdings, and all open-cycle fields. Enter the original share count, level, reference equity, valid session, cost and stop.':'',
+ const warning=[!finite(x.ivRank)?'IV30 percentile unavailable. It requires the selected session and 252 prior sessions with IV30.':'',!packet.performance['10']||packet.performance.failed?'Historical comparison incomplete.':!packet.performance.distributions?'Price-only simulation. Dividends unavailable.':'',bad?'Check equity and debit together, holdings, and all open-cycle fields. Enter the original share count, level, reference equity, valid session, cost and stop.':'',
   expired?'A newer session has closed. Refresh required.':'',packet.blocked?'Required data incomplete. New purchases disabled.':'',!finite(x.iv)?'IV30 and IV ratios unavailable for this session.':'',
   !x.ready?'Required history incomplete. New borrowing disabled.':'',
   rateOld?'Published rates stale. Verify your rate.':'',!finite(rate)?'Published tier unavailable. Enter your verified APR.':'',
@@ -697,7 +697,7 @@ function update(){
 }
 el('facts').innerHTML=`<section class="box"><h2>Latest session · ${end}</h2>
 <p>Deviation percentile · 252 / 756 / 1,260 sessions · ${[x.pct252,x.pct756,x.pct1260].map(pct).join(' / ')}</p>
-<p>252-session ranks · IV30 ${pct(x.ivRank)} · HV21 ${pct(x.hv21Rank)} · HV10/HV30 ${pct(x.vrRank)}</p>
+<p>Percentiles vs. 252 prior sessions · IV30 ${pct(x.ivRank)} · HV21 ${pct(x.hv21Rank)} · HV10/HV30 ${pct(x.vrRank)}</p>
 ${table(['Window','Drawdown','High','Peak date','Sessions since','Recovery'],[21,252].map(k=>[k,pct(x['dd'+k]),usd(x['peak'+k]),x['peakDate'+k]||'—',fmt(x['age'+k],0),pct(x['up'+k])]))}
 <p class="muted">— indicates unavailable data. Green shading marks uptrends, blue corrections, amber transition, purple recovery and red bear markets. Gold points mark armed levels, green confirmations and red reductions or exits. Model markers are simulated.</p></section>`
 el('method').innerHTML=`<p><b>${c.version}</b> · Proposed research thresholds. No comprehensive historical validation.</p>
@@ -731,7 +731,7 @@ setInterval(()=>{if(!pane.hidden)update()},60000)
 
 })()</script><script>
 ;(() => {
-  const snapshot = {"attempted": "2026-12-26T22:54:59.405323+00:00", "options": "Successful", "margin": "Successful", "options_success": "2026-12-26T22:55:15.588199+00:00", "margin_success": "2026-12-26T22:55:15.588199+00:00"}
+  const snapshot = {"attempted": "2026-12-27T14:12:21.207800+00:00", "options": "Successful", "margin": "Successful", "options_success": "2026-12-27T14:12:43.703162+00:00", "margin_success": "2026-12-27T14:12:43.703162+00:00"}
   const colors = {Successful:'#b7f5db',Partial:'#ffdc91',Failed:'#ffc4c4','In progress':'#bfe3ff',Skipped:'#dbe2ec'}
   const clock = new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
   const format = t => t && Number.isFinite(Date.parse(t)) ? clock.format(new Date(t)) : 'Unavailable'
@@ -744,13 +744,31 @@ setInterval(()=>{if(!pane.hidden)update()},60000)
     bar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:10px 0;font:13px/1.5 system-ui;color:#edf6ff'
     title.after(bar)
   }
+  const rows = JSON.parse(document.getElementById('payload').textContent).QQQ.vol.data
+  const observed = rows.filter(row => Number.isFinite(row.iv30))
+  const last = observed.at(-1)
+  const current = last && last.date === rows.at(-1).date
+  for (const bar of Object.values(bars)) {
+    const info = document.createElement('div')
+    info.className = 'iv-coverage'
+    info.style.cssText='font:14px/1.6 system-ui;margin:8px 0;color:'+(current?'#b7f5db':'#ffdc91')
+    const quote = last ? last.iv30.toFixed(2)+'% on '+last.date : 'No observations in view'
+    const compare = document.createElement('a')
+    compare.href = 'https://www.frenzycap.com/quote/qqq/historical-iv-rank'
+    compare.target = '_blank'
+    compare.rel = 'noopener noreferrer'
+    compare.style.color = 'inherit'
+    compare.textContent = 'Compare with Frenzy Capital'
+    info.append((current?'IV30 · ':'IV30 unavailable for latest displayed session · ')+quote+
+      ' · '+observed.length+'/'+rows.length+' sessions · ',compare)
+    bar.after(info)
+  }
   let latest = snapshot
   function paint(data) {
+    if (!(Date.parse(data.attempted) >= Date.parse(latest.attempted))) return
     for (const key of ['options_success','margin_success']) {
-      if (!data[key] && latest[key]) data[key] = latest[key]
-      if (!latest[key] && data[key] && Date.parse(data[key]) <= Date.parse(latest.attempted)) latest[key] = data[key]
+      if (!data[key]) data[key] = latest[key]
     }
-    if (!(Date.parse(data.attempted) >= Date.parse(latest.attempted))) data = latest
     for (const [key,bar] of Object.entries(bars)) {
       if (!Object.hasOwn(colors,data[key])) continue
       const badge = document.createElement('strong')
