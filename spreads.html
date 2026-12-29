@@ -2,8 +2,8 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QQQ · Vertical spreads</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#102c40;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:22px}a{color:#006863}nav,header,.flex,.scale{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav,header,.scale{justify-content:space-between}nav{border-bottom:1px solid #d2dee7;padding-bottom:14px}nav a{text-decoration:none;font-weight:600}header{margin:20px 0}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,32px);letter-spacing:-1px}h2{font-size:17px}small,p,label,.scale,summary{color:#506779;font-size:13px}button,input,select,.upload{font:inherit;color:inherit;border:1px solid #cfdae2;padding:8px 11px;border-radius:7px;background:white}button,select,.upload,summary{cursor:pointer}button[aria-pressed=true],.upload{background:#10384c;color:white;border-color:#10384c}input[type=number]{width:100px}input[type=range]{width:100%;padding:0;accent-color:#00796e;margin:7px 0;cursor:pointer}section,aside{background:white;border:1px solid #dbe4ea;border-radius:14px;padding:18px}article{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start;margin-top:16px}aside{position:sticky;top:10px}.flex{gap:9px}.bar{gap:18px;align-items:end}label{display:grid;gap:3px;font-weight:600}label>*{font-weight:500}#status{margin-top:4px;color:#865716}.scale{font-size:12px;gap:6px}.ramp{width:100px;height:9px;border-radius:5px;background:linear-gradient(90deg,#e3f7f1,#65c5b2,#13827d,#073455)}.head{justify-content:space-between}.range{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:15px 0 7px}.axis{text-align:center;font-size:12px;color:#54697b;font-weight:600}.plot{display:grid;grid-template-columns:17px 1fr;align-items:center}.vertical{writing-mode:vertical-rl;transform:rotate(180deg)}#grid{display:grid;gap:2px;align-items:center;max-width:670px;width:100%;margin:auto}#grid b{font-size:clamp(10px,1.15vw,13px);text-align:center;padding:5px 0;font-weight:550}#grid button,#grid i{aspect-ratio:1/1;min-width:0;min-height:0;overflow:hidden;width:100%;padding:0;border:0;border-radius:4px;display:grid;place-items:center;font-weight:600;font-size:clamp(10px,1.06vw,14px);background:#edf2f6}#grid button:hover,#grid button:focus-visible,#grid .sel{outline:3px solid #e08a22;outline-offset:-2px;z-index:1}#grid b.active{color:#00685e;background:#dff5ef;border-radius:4px}#rom{font-size:38px;letter-spacing:-1px;font-weight:650;color:#006e67}#pair{font-size:19px;font-weight:650;margin:9px 0}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e4ebef}dd{margin:0;font-weight:600}dt{color:#4c6375}details{margin-top:16px}details p{margin:9px 0}#error{color:#a32c22}strong{color:#00685e}#tip{position:fixed;pointer-events:none;background:#0c293e;color:white;border-radius:8px;padding:9px 13px;font-size:13px;box-shadow:0 4px 20px #102c4026;z-index:5;white-space:pre-line}footer{margin-top:12px} [hidden]{display:none!important}
-@media(max-width:900px){article{grid-template-columns:1fr}aside{position:static}main{padding:12px}section,aside{padding:12px}}@media(max-width:560px){.bar{gap:10px}#grid button{font-size:0}#grid b{font-size:9px}.range{gap:10px}header{margin:12px 0}.plot{grid-template-columns:13px 1fr}.axis{font-size:11px}}
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#102c40;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:22px}a{color:#006863}nav,header,.flex,.scale{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav,header,.scale{justify-content:space-between}nav{border-bottom:1px solid #d2dee7;padding-bottom:14px}nav a{text-decoration:none;font-weight:600}header{margin:20px 0}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,32px);letter-spacing:-1px}h2{font-size:17px}small,p,label,.scale,summary{color:#506779;font-size:13px}button,input,select,.upload{font:inherit;color:inherit;border:1px solid #cfdae2;padding:8px 11px;border-radius:7px;background:white}button,select,.upload,summary{cursor:pointer}button[aria-pressed=true],.upload{background:#10384c;color:white;border-color:#10384c}input[type=number]{width:100px}input[type=range]{width:100%;padding:0;accent-color:#00796e;margin:7px 0;cursor:pointer}section,aside{background:white;border:1px solid #dbe4ea;border-radius:14px;padding:18px}article{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start;margin-top:16px}aside{position:sticky;top:10px}.flex{gap:9px}.bar{gap:18px;align-items:end}label{display:grid;gap:3px;font-weight:600}label>*{font-weight:500}#status{margin-top:4px;color:#865716}.scale{font-size:12px;gap:6px}.ramp{width:100px;height:9px;border-radius:5px;background:linear-gradient(90deg,#e3f7f1,#65c5b2,#13827d,#073455)}.head{justify-content:space-between}.range{margin:15px 0 7px}.axis{text-align:center;font-size:12px;color:#54697b;font-weight:600}.plot{display:grid;grid-template-columns:17px 1fr;align-items:center}.vertical{writing-mode:vertical-rl;transform:rotate(180deg)}#grid{display:grid;gap:2px;align-items:center;max-width:670px;width:100%;margin:auto}#grid b{font-size:clamp(10px,1.15vw,13px);text-align:center;padding:5px 0;font-weight:550}#grid button,#grid i{aspect-ratio:1/1;min-width:0;min-height:0;overflow:hidden;width:100%;padding:0;border:0;border-radius:4px;display:grid;place-items:center;font-weight:600;font-size:clamp(10px,1.06vw,14px);background:#edf2f6}#grid button:hover,#grid button:focus-visible,#grid .sel{outline:3px solid #e08a22;outline-offset:-2px;z-index:1}#grid b.active{color:#00685e;background:#dff5ef;border-radius:4px}#rom{font-size:38px;letter-spacing:-1px;font-weight:650;color:#006e67}#pair{font-size:19px;font-weight:650;margin:9px 0}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e4ebef}dd{margin:0;font-weight:600}dt{color:#4c6375}details{margin-top:16px}details p{margin:9px 0}#error{color:#a32c22}strong{color:#00685e}#tip{position:fixed;pointer-events:none;background:#0c293e;color:white;border-radius:8px;padding:9px 13px;font-size:13px;box-shadow:0 4px 20px #102c4026;z-index:5;white-space:pre-line}footer{margin-top:12px} [hidden]{display:none!important}
+@media(max-width:900px){article{grid-template-columns:1fr}aside{position:static}main{padding:12px}section,aside{padding:12px}}@media(max-width:560px){.bar{gap:10px}#grid button{font-size:0}#grid b{font-size:9px}header{margin:12px 0}.plot{grid-template-columns:13px 1fr}.axis{font-size:11px}}
 </style>
 <main>
 <nav><a href="./">← QQQ Strategy Dashboard</a><span>Vertical spreads</span></nav>
@@ -16,7 +16,7 @@
 <label hidden id="pricingLabel">Pricing<select id="pricing"><option>Bid − ask</option><option>Midpoint</option></select></label>
 <label id="stepLabel">Strike step<select id="step"><option value="1">$1</option><option selected value="5">$5</option><option value="10">$10</option></select></label></div><p role="alert" id="error"></p></section>
 <article><section><div class="flex head"><h2 id="heading">Vertical credit spreads</h2><div class="scale"><span id="low"></span><span class="ramp"></span><span id="high"></span></div></div>
-<div class="range"><label>Short strikes <strong id="sr"></strong><input type="range" id="short" min="0" step="1"></label><label>Protective strikes <strong id="lr"></strong><input type="range" id="long" min="0" step="1"></label></div>
+<div class="range"><label><span>Strike range for both legs · <strong id="bounds"></strong></span><input type="range" id="strikes" min="0" step="1"></label></div>
 <div class="axis">Protective strike ($) →</div><div class="plot"><div class="axis vertical">Short strike ($)</div><div id="grid"></div></div>
 <footer><p id="note"></p><p>Hover or focus for details. Select a square to keep its values. Gray indicates an invalid pair or no usable credit.</p></footer></section>
 <aside><h2>Spread details</h2><div id="info"></div><details open><summary>Calculation & assumptions</summary>
@@ -45,7 +45,7 @@ function spread(a,b,s){
  return {x:a.k,y:b.k,w,sell,buy,c,m,r:100*c/m,be:a.k+(calls?c:-c),limit:m<w?'Uncovered estimate':'Strike width'}
 }
 function display(d){
- $('info').innerHTML=d?'<div id="pair">$'+d.x+' / $'+d.y+(calls?' calls':' puts')+'</div><div id="rom">'+pct(d.r)+'</div><p>Net credit / estimated margin</p><dl>'+[['Sell short',money(d.sell)],['Buy protection',money(d.buy)],['Net credit',money(d.c*100)],['Estimated margin',money(d.m*100)],['Margin basis',d.limit],['Strike width',money(d.w)],['Max loss at expiry',money((d.w-d.c)*100)],['Breakeven',money(d.be)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'<p>Move the strike sliders to find a valid credit spread.</p>'
+ $('info').innerHTML=d?'<div id="pair">$'+d.x+' / $'+d.y+(calls?' calls':' puts')+'</div><div id="rom">'+pct(d.r)+'</div><p>Net credit / estimated margin</p><dl>'+[['Sell short',money(d.sell)],['Buy protection',money(d.buy)],['Net credit',money(d.c*100)],['Estimated margin',money(d.m*100)],['Margin basis',d.limit],['Strike width',money(d.w)],['Max loss at expiry',money((d.w-d.c)*100)],['Breakeven',money(d.be)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'<p>Move the strike slider to find a valid credit spread.</p>'
 }
 function shade(t){
  const colors=[[227,247,241],[101,197,178],[19,130,125],[7,52,85]],i=Math.min(2,Math.floor(t*3))
@@ -72,14 +72,18 @@ function render(reset=false){
  quotes=Array.from({length:Math.ceil(s*1.7/step)},(_,i)=>{const k=(i+1)*step,v=theoretical(s,k);return {k,sell:v,buy:v}})
  }
  const n=Math.min(quotes.length,innerWidth<560?8:12)
- for(const id of ['short','long']){
- const el=$(id);el.max=quotes.length-n
+ const slider=$('strikes')
+ slider.max=quotes.length-n
+ slider.disabled=quotes.length===n
  if(reset){
- let idx=quotes.findIndex(q=>q.k>=s*(1+(calls?1:-1)*(id==='short'?.04:.08)))
- el.value=(idx<0?quotes.length:idx)-Math.floor(n/2)
- }}
- const slice=id=>quotes.slice(+$(id).value,+$(id).value+n),rows=slice('short'),cols=slice('long'),label=a=>a.length?'$'+a[0].k+' – $'+a.at(-1).k:'—'
- $('sr').textContent=label(rows);$('lr').textContent=label(cols)
+   const idx=quotes.findIndex(q=>q.k>=s*(calls?1.04:.96))
+   slider.value=Math.max(0,Math.min(+slider.max,(idx<0?quotes.length:idx)-Math.floor(n/2)))
+ }
+ const start=+slider.value
+ const rows=quotes.slice(start,start+n),cols=rows
+ const bounds=n?'$'+rows[0].k+' – $'+rows.at(-1).k:'—'
+ $('bounds').textContent=bounds
+ slider.setAttribute('aria-valuetext',bounds)
  const data=rows.map(a=>cols.map(b=>spread(a,b,s))),valid=data.flat().filter(Boolean),values=valid.map(d=>d.r),lo=Math.min(...values),hi=Math.max(...values)
  $('low').textContent=valid.length?pct(lo):'—';$('high').textContent=valid.length?pct(hi):'—'
  $('note').textContent=valid.length+' valid pairs · '+(chain?$('pricing').value:'Model prices')+' · Darker means more credit per dollar of margin.'
@@ -136,7 +140,7 @@ $('file').onchange=async e=>{
 }
 $('model').onclick=()=>{chain=null;$('spot').value=base.spot;render(true)}
 $('call').onclick=()=>{calls=true;render(true)};$('put').onclick=()=>{calls=false;render(true)}
-for(const id of ['short','long','spot','step','iv','days','exp','pricing'])$(id).oninput=()=>render(['spot','step','exp'].includes(id))
+for(const id of ['strikes','spot','step','iv','days','exp','pricing'])$(id).oninput=()=>render(['spot','step','exp'].includes(id))
 document.addEventListener('input',()=>edited=true);document.addEventListener('click',()=>edited=true)
 matchMedia('(max-width:559px)').onchange=()=>render(true)
 render(true)
