@@ -453,7 +453,7 @@ for(const child of [...document.body.children]){
  if(!['STYLE','SCRIPT'].includes(child.tagName))options.append(child)
 }
 pane.before(options)
-options.insertAdjacentHTML('beforebegin','<nav id="m-nav"><button>QQQ Options Strategy</button><button>QQQ Margin Strategy</button></nav>')
+options.insertAdjacentHTML('beforebegin','<nav id="m-nav"><button>QQQ Options Strategy</button><button>QQQ Margin Strategy</button><button>QQQ Credit Spread Strategy</button></nav>')
 const fmt=(v,n=2,s='')=>finite(v)?v.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n})+s:'—'
 const pct=v=>fmt(v,2,'%'),usd=v=>finite(v)?'$'+fmt(v):'—',lev=v=>fmt(v,2,'×')
 const table=(headers,lines)=>`<div class="scroll"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${lines.map(row=>`<tr>${row.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
@@ -735,13 +735,47 @@ el('latest').onclick=()=>inspect(R.length-1)
 el('resetkeys').onclick=()=>{disabled.clear();charts()}
 el('input').oninput=update
 el('reset').onclick=()=>{for(const k in inputs)el('i'+k).value='';el('legs').replaceChildren();el('lots').replaceChildren();update()}
-function selectMargin(active){
- options.hidden=active;pane.hidden=!active
- Array.from(el('nav').children).forEach((b,i)=>b.setAttribute('aria-pressed',i===Number(active)))
- if(active)update()
+const strategyHashes=['#options','#margin','#spreads']
+const strategyNav=el('nav')
+strategyNav.style.flexWrap='wrap'
+const spreadFrame=document.createElement('iframe')
+spreadFrame.title='QQQ Credit Spread Strategy'
+spreadFrame.hidden=true
+spreadFrame.style.cssText='width:100%;height:85vh;border:0;border-radius:10px'
+pane.after(spreadFrame)
+let spreadObserver
+spreadFrame.onload=()=>{
+ const doc=spreadFrame.contentDocument
+ const main=doc?.querySelector('main')
+ if(!main)return
+ const nav=main.querySelector('nav')
+ if(nav)nav.hidden=true
+ const grid=doc.getElementById('grid')
+ if(grid)grid.style.maxHeight='none'
+ const resizeSpread=()=>{
+   if(!spreadFrame.hidden&&main.offsetHeight)spreadFrame.style.height=(main.offsetHeight+4)+'px'
+ }
+ spreadObserver?.disconnect()
+ spreadObserver=new ResizeObserver(resizeSpread)
+ spreadObserver.observe(main)
+ resizeSpread()
 }
-Array.from(el('nav').children).forEach((b,i)=>b.onclick=()=>{history.replaceState(null,'',i?'#margin':'#options');selectMargin(!!i)})
-selectMargin(location.hash==='#margin')
+function selectStrategy(index){
+ options.hidden=index!==0
+ pane.hidden=index!==1
+ spreadFrame.hidden=index!==2
+ Array.from(strategyNav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+ if(index===1)update()
+ if(index===2&&!spreadFrame.hasAttribute('src'))spreadFrame.src='./spreads.html'
+ if(index===0)window.dispatchEvent(new Event('resize'))
+}
+Array.from(strategyNav.children).forEach((b,i)=>{
+ b.style.flex='1 1 215px'
+ b.onclick=()=>{history.replaceState(null,'',strategyHashes[i]);selectStrategy(i)}
+})
+function selectHash(){selectStrategy(Math.max(0,strategyHashes.indexOf(location.hash)))}
+window.addEventListener('hashchange',selectHash)
+selectHash()
 let resizeFrame
 window.addEventListener('resize',()=>{
  cancelAnimationFrame(resizeFrame)
