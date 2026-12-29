@@ -766,7 +766,7 @@ function selectStrategy(index){
  spreadFrame.hidden=index!==2
  Array.from(strategyNav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
  if(index===1)update()
- if(index===2&&!spreadFrame.hasAttribute('src'))spreadFrame.src='./spreads.html'
+ if(index===2&&!spreadFrame.hasAttribute('src'))spreadFrame.src='./spreads.html?v='+Date.now()
  if(index===0)window.dispatchEvent(new Event('resize'))
 }
 Array.from(strategyNav.children).forEach((b,i)=>{
