@@ -7,6 +7,7 @@
 #grid b{position:sticky;background:white;z-index:2;line-height:1.1;align-self:stretch;display:grid;place-items:center}
 #grid .rowHead{left:0}#grid .colHead{top:0}#grid b:first-child{top:0;left:0;z-index:3}
 #grid button{letter-spacing:-.35px}#grid .sel{outline-width:2px}
+.key{display:grid;grid-template-columns:auto auto;align-items:center;gap:3px 7px;font-size:11px}.hot{background:linear-gradient(90deg,#fff2a3,#ffb344,#e05220,#920f22)}#grid b.warm{background:#fff0cb;color:#93370d}#grid b.atm{background:#ffd374;color:#622500}#grid b.active{box-shadow:inset 0 0 0 2px #102c40}
 </style>
 <main>
 <nav><a href="./">← QQQ Strategy Dashboard</a><span>Vertical spreads</span></nav>
@@ -17,13 +18,13 @@
 <label id="daysLabel">Days to expiry<input type="number" id="days" min="1" max="730" value="31"></label>
 <label hidden id="expLabel">Expiration<select id="exp"></select></label>
 <label id="widthLabel">Assumed bid–ask per leg ($)<input type="number" id="width" min="0" max="100" step=".01" value="0.10"></label>
-<label id="stepLabel">Strike step<select id="step"><option value="1">$1</option><option selected value="5">$5</option><option value="10">$10</option></select></label></div><p role="alert" id="error"></p></section>
-<article><section><div class="flex head"><h2 id="heading">Vertical credit spreads</h2><div class="scale"><span id="low"></span><span class="ramp"></span><span id="high"></span></div></div>
+<label id="stepLabel">Strike step<select id="step"><option value="1">$1</option><option value="2">$2</option><option value="3">$3</option><option value="4">$4</option><option selected value="5">$5</option><option value="10">$10</option></select></label><label hidden id="csvStepLabel">Min. strike step<select id="csvStep"><option value="0">All listed</option><option value="1">$1</option><option value="2">$2</option><option value="3">$3</option><option value="4">$4</option><option value="5">$5</option><option value="10">$10</option></select></label></div><p role="alert" id="error"></p></section>
+<article><section><div class="flex head"><h2 id="heading">Vertical credit spreads</h2><div class="scale"><span id="low"></span><span class="key"><span>OTM</span><span class="ramp"></span><span>ATM / ITM</span><span class="ramp hot"></span></span><span id="high"></span></div></div>
 <div class="range"><label><span>Strike range for both legs · <strong id="bounds"></strong></span><input type="range" id="strikes" min="0" step="1"></label></div>
 <div class="axis">Protective strike ($) →</div><div class="plot"><div class="axis vertical">Short strike ($)</div><div id="grid"></div></div>
 <footer><p id="note"></p><p>Hover or focus for details. Select a square to keep its values. Gray indicates an invalid pair or no usable credit.</p></footer></section>
 <aside><h2>Spread details</h2><div id="info"></div><details open><summary>Calculation & assumptions</summary>
-<p>Short bid minus protective ask, multiplied by 100, ÷ estimated Fidelity nonretirement margin, per 100 shares. Both legs expire together. Fees excluded. The color scale follows the visible range.</p>
+<p>Short bid minus protective ask, multiplied by 100, ÷ estimated Fidelity nonretirement margin, per 100 shares. Both legs expire together. Fees excluded. The color scale follows the visible range. ATM marks the nearest strike on the selected grid when strikes bracket QQQ. Each axis labels its own leg.</p>
 <p>Margin uses the smaller of strike width and the uncovered estimate. The estimate adds short premium to the greater of 25% of spot less out-of-the-money distance or 15% of spot for calls / 15% of short strike for puts.</p>
 <p>Actual house requirements and fills can differ. Credit is not realized profit. <a href="https://www.fidelity.com/trading/faqs-margin">Fidelity rules ↗</a></p>
 <p id="source"></p></details></aside></article>
@@ -50,8 +51,8 @@ function spread(a,b,s){
 function display(d){
  $('info').innerHTML=d?'<div id="pair">$'+d.x+' / $'+d.y+(calls?' calls':' puts')+'</div><div id="rom">'+pct(d.r)+'</div><p>Net credit / estimated margin</p><dl>'+[['Sell short (bid)',money(d.sell)],['Buy protection (ask)',money(d.buy)],['Net credit',money(d.c*100)],['Estimated margin',money(d.m*100)],['Margin basis',d.limit],['Strike width',money(d.w)],['Max loss at expiry',money((d.w-d.c)*100)],['Breakeven',money(d.be)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'<p>Move the strike slider to find a valid credit spread.</p>'
 }
-function shade(t){
- const colors=[[227,247,241],[101,197,178],[19,130,125],[7,52,85]],i=Math.min(2,Math.floor(t*3))
+function shade(t,warm){
+ const colors=warm?[[255,242,163],[255,179,68],[224,82,32],[146,15,34]]:[[227,247,241],[101,197,178],[19,130,125],[7,52,85]],i=Math.min(2,Math.floor(t*3))
  return 'rgb('+colors[i].map((n,j)=>Math.round(n+(colors[i+1][j]-n)*(3*t-i))).join(',')+')'
 }
 function render(reset=false){
@@ -59,7 +60,7 @@ function render(reset=false){
  tip.hidden=true;g.replaceChildren();$('note').textContent='';pin=null;display(null)
  $('error').textContent='';$('call').setAttribute('aria-pressed',calls);$('put').setAttribute('aria-pressed',!calls)
  for(const id of ['ivLabel','daysLabel','stepLabel','widthLabel'])$(id).hidden=!!chain
- for(const id of ['expLabel','model'])$(id).hidden=!chain
+ for(const id of ['expLabel','model','csvStepLabel'])$(id).hidden=!chain
  $('status').textContent=chain?'Short bid − protective ask · Imported QQQ quotes · '+chain.name+' · '+$('exp').value:'Simulated bid/ask · Import CSV for market quotes · '+$('days').value+' DTE'
  $('source').textContent=chain?'Verify timestamp and QQQ spot against your file. Imported prices are snapshots.':'Each leg uses the assumed full bid–ask width centered on its model price, with any odd cent added to the ask and a zero bid floor. European model with flat volatility, zero rates and dividends, rounded to cents. Starting QQQ close '+money(base.spot)+' ('+base.date+'), IV30 '+base.iv+'% ('+base.volDate+').'
  if(['spot',...chain?[]:['iv','days','width']].some(id=>!$(id).value||!$(id).validity.valid)){ $('error').textContent='Enter valid model inputs and QQQ price.';return }
@@ -68,11 +69,18 @@ function render(reset=false){
  for(const r of chain.rows)if(r.call===calls&&r.exp===$('exp').value){
  map.set(r.k,{k:r.k,sell:r.bid,buy:r.ask})
  }
- quotes=[...map.values()].sort((a,b)=>a.k-b.k)
+ quotes=[]
+ const gap=+$('csvStep').value
+ for(const q of [...map.values()].sort((a,b)=>a.k-b.k)){
+   if(!quotes.length||q.k-quotes.at(-1).k>=gap)quotes.push(q)
+ }
  }else{
  const step=+$('step').value
  quotes=Array.from({length:Math.ceil(s*1.7/step)},(_,i)=>{const k=(i+1)*step,v=theoretical(s,k);const cents=Math.round(v*100),width=Math.round(100*+$('width').value),bid=Math.max(0,cents-Math.floor(width/2));return {k,sell:bid/100,buy:(bid+width)/100}})
  }
+ const nearest=quotes.reduce((best,q)=>Math.abs(q.k-s)<Math.abs(best-s)?q.k:best,Infinity)
+ const atm=quotes.length&&quotes[0].k<=s&&quotes.at(-1).k>=s?nearest:s
+ const status=k=>k===atm?'ATM':(calls?k<s:k>s)?'ITM':'OTM'
  const n=Math.min(quotes.length,20)
  const slider=$('strikes')
  slider.max=quotes.length-n
@@ -88,20 +96,26 @@ function render(reset=false){
  slider.setAttribute('aria-valuetext',bounds)
  const data=rows.map(a=>cols.map(b=>spread(a,b,s))),valid=data.flat().filter(Boolean),values=valid.map(d=>d.r),lo=Math.min(...values),hi=Math.max(...values)
  $('low').textContent=valid.length?pct(lo):'—';$('high').textContent=valid.length?pct(hi):'—'
- $('note').textContent=valid.length+' valid pairs · '+(chain?'Short bid − protective ask':'Simulated short bid − protective ask')+' · Darker means more credit per dollar of margin.'
+ $('note').textContent=valid.length+' valid pairs · '+(chain?'Short bid − protective ask':'Simulated short bid − protective ask')+' · Color follows the short strike. Darker means more credit per dollar of margin.'
  if(!n){$('info').textContent='No quotes for this side and expiration.';return}
  g.style.maxWidth=(46+n*52)+'px';g.style.gridTemplateColumns='minmax(32px,43px) repeat('+n+',minmax(33px,1fr))'
  function add(tag,txt=''){let el=document.createElement(tag);el.textContent=txt;g.append(el);return el}
  add('b');const top=cols.map(q=>add('b',q.k))
- for(const header of top)header.classList.add('colHead')
+ function mark(header,k){
+   const m=status(k)
+   header.title=m
+   if(m!=='OTM')header.classList.add(m==='ATM'?'atm':'warm')
+ }
+ top.forEach((header,j)=>{header.classList.add('colHead');mark(header,cols[j].k)})
  let best=Infinity
  data.forEach((row,i)=>{
- const left=add('b',rows[i].k);left.classList.add('rowHead')
+ const left=add('b',rows[i].k);left.classList.add('rowHead');mark(left,rows[i].k)
  row.forEach((d,j)=>{
  if(!d){add('i');return}
  const t=hi===lo?.6:(d.r-lo)/(hi-lo),el=add('button',d.r.toFixed(1)+'%')
- el.style.background=shade(t);el.style.color=t>.62?'white':'#103549'
- const detail='Sell $'+d.x+' · Buy $'+d.y+'  '+pct(d.r)+'\n'+(chain?'':'Simulated ')+'Bid '+money(d.sell)+' · Ask '+money(d.buy)+'\nCredit '+money(d.c*100)+' · Margin '+money(d.m*100)+'\nMax loss '+money((d.w-d.c)*100)
+ const m=status(d.x),warm=m!=='OTM'
+ el.style.background=shade(t,warm);el.style.color=t>(warm ? .70 : .62)?'white':warm?'#351600':'#103549'
+ const detail='Sell $'+d.x+' '+m+' · Buy $'+d.y+' '+status(d.y)+'  '+pct(d.r)+'\n'+(chain?'':'Simulated ')+'Bid '+money(d.sell)+' · Ask '+money(d.buy)+'\nCredit '+money(d.c*100)+' · Margin '+money(d.m*100)+'\nMax loss '+money((d.w-d.c)*100)
  el.setAttribute('aria-label',detail)
  function show(){display(d);left.classList.add('active');top[j].classList.add('active')}
  function leave(){tip.hidden=true;left.classList.remove('active');top[j].classList.remove('active');display(pin?.d)}
@@ -143,7 +157,7 @@ $('file').onchange=async e=>{
 }
 $('model').onclick=()=>{chain=null;$('spot').value=base.spot;render(true)}
 $('call').onclick=()=>{calls=true;render(true)};$('put').onclick=()=>{calls=false;render(true)}
-for(const id of ['strikes','spot','step','iv','days','exp','width'])$(id).oninput=()=>render(['spot','step','exp'].includes(id))
+for(const id of ['strikes','spot','step','csvStep','iv','days','exp','width'])$(id).oninput=()=>render(['spot','step','csvStep','exp'].includes(id))
 document.addEventListener('input',()=>edited=true);document.addEventListener('click',()=>edited=true)
 
 render(true)
