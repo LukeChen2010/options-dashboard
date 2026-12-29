@@ -17,7 +17,7 @@
 <main>
 <nav><a href="./">← QQQ Strategy Dashboard</a><span>Vertical spreads</span></nav>
 <header><div><h1>Premium on margin</h1><p id="status"></p></div><div class="flex"><button class="upload" id="refresh">Refresh from Cboe ↗</button><button id="upload">Load CSV</button><button id="reload" hidden>Reread linked CSV</button><input type="file" hidden id="file" accept=".csv,.txt"></div></header>
-<section id="guide"><h2>Load a QQQ quote snapshot</h2><p>Refresh opens <a href="https://www.cboe.com/data/quotes/qqq/options/" target="_blank" rel="noopener">Cboe’s delayed chain ↗</a>. Enter QQQ, choose all strikes and download the CSV. Drop it here or choose Load CSV. Files stay in this tab.</p><p id="progress" role="status"></p><button id="model">Preview simulated heat map</button></section>
+<section id="guide"><h2>Load a QQQ quote snapshot</h2><p>Refresh opens <a href="https://www.cboe.com/data/quotes/qqq/options/" target="_blank" rel="noopener">Cboe’s delayed chain ↗</a>. Enter QQQ, choose all strikes and download the CSV. Drop it here or choose Load CSV. The last valid quote snapshot is saved in this browser and restored on your next visit.</p><p id="progress" role="status"></p><p><span id="saved"></span> <button hidden id="forget">Clear saved quotes</button></p><button id="model">Preview simulated heat map</button></section>
 <p id="error" role="alert"></p><div id="workspace" hidden>
 <section><div class="flex bar"><label>Strategy<span class="flex"><button id="call">Bear call</button><button id="put">Bull put</button></span></label>
 <label>QQQ price ($)<input id="spot" type="number" min="1" max="10000" step=".01" value="678.67"></label>
@@ -169,24 +169,92 @@ $('refresh').onclick=()=>{
  $('progress').textContent='Waiting for a new export. '+(linked?'Overwrite the linked CSV and select Reread linked CSV, or load a new file. ':'')+(chain?'Previous quotes remain displayed.':'')
  window.open('https://www.cboe.com/data/quotes/qqq/options/','_blank','noopener,noreferrer')
 }
+let revision=0,storageState='',writes=Promise.resolve()
+function localQuoteStore(method,value){
+ return new Promise((resolve,reject)=>{
+   const req=indexedDB.open('qqq-credit-spread-quotes',1)
+   req.onupgradeneeded=()=>req.result.createObjectStore('snapshots')
+   req.onerror=()=>reject(req.error)
+   req.onblocked=()=>reject(Error('Storage blocked'))
+   req.onsuccess=()=>{
+     const db=req.result
+     try{
+       const tx=db.transaction('snapshots',method==='get'?'readonly':'readwrite')
+       const store=tx.objectStore('snapshots')
+       const op=method==='put'?store.put(value,'QQQ'):store[method]('QQQ')
+       tx.oncomplete=()=>resolve(op.result)
+       tx.onabort=()=>reject(tx.error)
+     }catch(e){reject(e)}finally{db.close()}
+   }
+ })
+}
+function updateAge(){
+ const min=chain?Math.max(0,Math.floor((Date.now()-chain.imported)/60000)):0
+ const age=min<1?'just now':min<60?min+' min ago':min<1440?Math.floor(min/60)+' h ago':Math.floor(min/1440)+' d ago'
+ $('saved').textContent=storageState+(chain?' · Imported '+age+' ('+new Date(chain.imported).toLocaleString()+')':'')
+}
+setInterval(updateAge,60000)
+function showSnapshot(snapshot,handle,same){
+ const prev=$('exp').value,exps=[...new Set(snapshot.rows.map(r=>r.exp))]
+ chain=snapshot
+ preview=false
+ linked=handle
+ $('reload').hidden=!linked
+ $('forget').hidden=false
+ $('exp').replaceChildren(...exps.map(v=>new Option(v,v)))
+ if(exps.includes(prev))$('exp').value=prev
+ if(!snapshot.rows.some(r=>r.exp===$('exp').value&&r.call===calls))calls=!calls
+ $('spot').value=chain.spot>0?chain.spot:''
+ $('guide').classList.add('loaded')
+ $('progress').textContent=(same?'Quotes unchanged · ':'')+snapshot.rows.length+' contracts · '+exps.length+' expirations'
+ render(true)
+ updateAge()
+ if(!chain.spot)$('error').textContent='Enter QQQ spot for this snapshot to calculate margin.'
+}
+async function restoreQuotes(){
+ try{
+   const saved=await localQuoteStore('get')
+   if(revision||!saved)return
+   $('forget').hidden=false
+   if(!Array.isArray(saved.rows)||!saved.rows.length||!Number.isFinite(saved.imported)||!saved.rows.every(r=>r&&typeof r.exp==='string'&&typeof r.call==='boolean'&&Number.isFinite(r.k)&&r.k>0&&Number.isFinite(r.bid)&&r.bid>=0&&Number.isFinite(r.ask)&&r.ask>=r.bid&&r.ask>0))throw Error('Invalid snapshot')
+   storageState='Restored from this browser'
+   showSnapshot(saved,null,false)
+ }catch(e){
+   if(!revision){storageState='Could not restore local quotes. Load a CSV to continue.';updateAge()}
+ }
+}
+$('forget').onclick=async()=>{
+ const ticket=++revision
+ const remove=writes.then(()=>localQuoteStore('delete'))
+ writes=remove.catch(()=>{})
+ try{
+   await remove
+   if(ticket!==revision)return
+   chain=null;linked=null;preview=false;pin=null;quotes=[]
+   $('reload').hidden=$('forget').hidden=$('tip').hidden=true
+   $('guide').classList.remove('loaded')
+   $('spot').value=base.spot
+   for(const id of ['exp','grid','info','progress','error','note','source'])$(id).replaceChildren()
+   storageState='Saved quotes cleared'
+   render(true);updateAge()
+ }catch(e){if(ticket===revision){storageState='Unable to clear local storage. Please retry.';updateAge()}}
+}
 async function loadQuotes(f,handle=null){
+ const ticket=++revision
  try{
  const raw=await f.text()
  const parsed=parseCSV(raw)
  if(/Last:/i.test(raw.split(/\r?\n/)[0])&&!/\bQQQ\b/i.test(raw.split(/\r?\n/)[0])&&!/\bQQQ\d{6}[CP]\d{8}\b/i.test(raw))throw Error('Choose a standard QQQ option chain.')
- const prev=$('exp').value,exps=[...new Set(parsed.rows.map(r=>r.exp))]
- const same=chain&&chain.raw===raw
- chain={...parsed,name:f.name,raw}
- linked=handle
- $('reload').hidden=!linked
- $('exp').replaceChildren(...exps.map(v=>new Option(v,v)))
- if(exps.includes(prev))$('exp').value=prev
- if(!parsed.rows.some(r=>r.exp===$('exp').value&&r.call===calls))calls=!calls
- $('spot').value=chain.spot>0?chain.spot:''
- $('guide').classList.add('loaded')
- $('progress').textContent=(same?'File unchanged · ':'Loaded '+new Date().toLocaleTimeString()+' · ')+parsed.rows.length+' contracts · '+exps.length+' expirations'
- render(true)
- if(!chain.spot)$('error').textContent='Enter QQQ spot for this snapshot to calculate margin.'
+ if(ticket!==revision)return
+ const same=chain&&chain.stamp===parsed.stamp&&Object.is(chain.spot,parsed.spot)&&JSON.stringify(chain.rows)===JSON.stringify(parsed.rows)
+ const snapshot={...parsed,name:f.name,imported:same?chain.imported:Date.now()}
+ storageState='Saving locally…'
+ showSnapshot(snapshot,handle,same)
+ const save=writes.then(()=>localQuoteStore('put',snapshot))
+ writes=save.catch(()=>{})
+ try{await save;if(ticket===revision)storageState='Saved in this browser'}
+ catch(e){if(ticket===revision)storageState='Session only · Save failed. An older snapshot may remain.'}
+ updateAge()
  }catch(err){$('error').textContent='Import failed. '+err.message+(chain?' Previous quotes retained.':'')}
 }
 $('upload').onclick=async()=>{
@@ -203,12 +271,13 @@ $('reload').onclick=async()=>{try{await loadQuotes(await linked.getFile(),linked
 $('file').onchange=e=>{const f=e.target.files[0];if(f)loadQuotes(f);e.target.value=''}
 document.addEventListener('dragover',e=>e.preventDefault())
 document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)loadQuotes(f)})
-$('model').onclick=()=>{preview=true;render(true)}
+$('model').onclick=()=>{revision++;preview=true;render(true)}
 $('call').onclick=()=>{calls=true;render(true)};$('put').onclick=()=>{calls=false;render(true)}
 for(const id of ['strikes','spot','step','csvStep','iv','days','exp'])$(id).oninput=()=>render(['spot','step','csvStep','exp'].includes(id))
 document.addEventListener('input',()=>edited=true);document.addEventListener('click',()=>edited=true)
 
 render(true)
+const restoration=restoreQuotes()
 if(location.protocol.startsWith('http'))fetch('./index.html').then(r=>r.text()).then(html=>{
  const q=JSON.parse(html.split('id="payload" type="application/json">')[1].split('</script' + '>')[0]).QQQ
  const a=q.price.data.at(-1),b=q.vol.data.findLast(x=>x.iv30>0)
