@@ -2,8 +2,11 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QQQ · Vertical spreads</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#102c40;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:22px}a{color:#006863}nav,header,.flex,.scale{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav,header,.scale{justify-content:space-between}nav{border-bottom:1px solid #d2dee7;padding-bottom:14px}nav a{text-decoration:none;font-weight:600}header{margin:20px 0}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,32px);letter-spacing:-1px}h2{font-size:17px}small,p,label,.scale,summary{color:#506779;font-size:13px}button,input,select,.upload{font:inherit;color:inherit;border:1px solid #cfdae2;padding:8px 11px;border-radius:7px;background:white}button,select,.upload,summary{cursor:pointer}button[aria-pressed=true],.upload{background:#10384c;color:white;border-color:#10384c}input[type=number]{width:100px}input[type=range]{width:100%;padding:0;accent-color:#00796e;margin:7px 0;cursor:pointer}section,aside{background:white;border:1px solid #dbe4ea;border-radius:14px;padding:18px}article{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start;margin-top:16px}aside{position:sticky;top:10px}.flex{gap:9px}.bar{gap:18px;align-items:end}label{display:grid;gap:3px;font-weight:600}label>*{font-weight:500}#status{margin-top:4px;color:#865716}.scale{font-size:12px;gap:6px}.ramp{width:100px;height:9px;border-radius:5px;background:linear-gradient(90deg,#e3f7f1,#65c5b2,#13827d,#073455)}.head{justify-content:space-between}.range{margin:15px 0 7px}.axis{text-align:center;font-size:12px;color:#54697b;font-weight:600}.plot{display:grid;grid-template-columns:17px 1fr;align-items:center}.vertical{writing-mode:vertical-rl;transform:rotate(180deg)}#grid{display:grid;gap:2px;align-items:center;max-width:670px;width:100%;margin:auto}#grid b{font-size:clamp(10px,1.15vw,13px);text-align:center;padding:5px 0;font-weight:550}#grid button,#grid i{aspect-ratio:1/1;min-width:0;min-height:0;overflow:hidden;width:100%;padding:0;border:0;border-radius:4px;display:grid;place-items:center;font-weight:600;font-size:clamp(10px,1.06vw,14px);background:#edf2f6}#grid button:hover,#grid button:focus-visible,#grid .sel{outline:3px solid #e08a22;outline-offset:-2px;z-index:1}#grid b.active{color:#00685e;background:#dff5ef;border-radius:4px}#rom{font-size:38px;letter-spacing:-1px;font-weight:650;color:#006e67}#pair{font-size:19px;font-weight:650;margin:9px 0}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e4ebef}dd{margin:0;font-weight:600}dt{color:#4c6375}details{margin-top:16px}details p{margin:9px 0}#error{color:#a32c22}strong{color:#00685e}#tip{position:fixed;pointer-events:none;background:#0c293e;color:white;border-radius:8px;padding:9px 13px;font-size:13px;box-shadow:0 4px 20px #102c4026;z-index:5;white-space:pre-line}footer{margin-top:12px} [hidden]{display:none!important}
-@media(max-width:900px){article{grid-template-columns:1fr}aside{position:static}main{padding:12px}section,aside{padding:12px}}@media(max-width:560px){.bar{gap:10px}#grid button{font-size:0}#grid b{font-size:9px}header{margin:12px 0}.plot{grid-template-columns:13px 1fr}.axis{font-size:11px}}
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#102c40;font:14px/1.5 system-ui;font-variant-numeric:tabular-nums}main{max-width:1160px;margin:auto;padding:22px}a{color:#006863}nav,header,.flex,.scale{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav,header,.scale{justify-content:space-between}nav{border-bottom:1px solid #d2dee7;padding-bottom:14px}nav a{text-decoration:none;font-weight:600}header{margin:20px 0}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,32px);letter-spacing:-1px}h2{font-size:17px}small,p,label,.scale,summary{color:#506779;font-size:13px}button,input,select,.upload{font:inherit;color:inherit;border:1px solid #cfdae2;padding:8px 11px;border-radius:7px;background:white}button,select,.upload,summary{cursor:pointer}button[aria-pressed=true],.upload{background:#10384c;color:white;border-color:#10384c}input[type=number]{width:100px}input[type=range]{width:100%;padding:0;accent-color:#00796e;margin:7px 0;cursor:pointer}section,aside{background:white;border:1px solid #dbe4ea;border-radius:14px;padding:18px}article{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start;margin-top:16px}aside{position:sticky;top:10px}.flex{gap:9px}.bar{gap:18px;align-items:end}label{display:grid;gap:3px;font-weight:600}label>*{font-weight:500}#status{margin-top:4px;color:#865716}.scale{font-size:12px;gap:6px}.ramp{width:100px;height:9px;border-radius:5px;background:linear-gradient(90deg,#e3f7f1,#65c5b2,#13827d,#073455)}.head{justify-content:space-between}.range{margin:15px 0 7px}.axis{text-align:center;font-size:12px;color:#54697b;font-weight:600}.plot{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:center}.vertical{writing-mode:vertical-rl;transform:rotate(180deg)}#grid{display:grid;overflow:auto;max-height:85vh;gap:2px;align-items:center;max-width:670px;width:100%;margin:auto}#grid b{font-size:11px;text-align:center;padding:5px 0;font-weight:550}#grid button,#grid i{aspect-ratio:1/1;min-width:0;min-height:0;overflow:hidden;width:100%;padding:0;border:0;border-radius:4px;display:grid;place-items:center;font-weight:600;font-size:10px;background:#edf2f6}#grid button:hover,#grid button:focus-visible,#grid .sel{outline:3px solid #e08a22;outline-offset:-2px;z-index:1}#grid b.active{color:#00685e;background:#dff5ef;border-radius:4px}#rom{font-size:38px;letter-spacing:-1px;font-weight:650;color:#006e67}#pair{font-size:19px;font-weight:650;margin:9px 0}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e4ebef}dd{margin:0;font-weight:600}dt{color:#4c6375}details{margin-top:16px}details p{margin:9px 0}#error{color:#a32c22}strong{color:#00685e}#tip{position:fixed;pointer-events:none;background:#0c293e;color:white;border-radius:8px;padding:9px 13px;font-size:13px;box-shadow:0 4px 20px #102c4026;z-index:5;white-space:pre-line}footer{margin-top:12px} [hidden]{display:none!important}
+@media(max-width:900px){article{grid-template-columns:1fr}aside{position:static}main{padding:12px}section,aside{padding:12px}}@media(max-width:560px){.bar{gap:10px}header{margin:12px 0}.plot{grid-template-columns:13px minmax(0,1fr)}.axis{font-size:11px}}
+#grid b{position:sticky;background:white;z-index:2;line-height:1.1;align-self:stretch;display:grid;place-items:center}
+#grid .rowHead{left:0}#grid .colHead{top:0}#grid b:first-child{top:0;left:0;z-index:3}
+#grid button{letter-spacing:-.35px}#grid .sel{outline-width:2px}
 </style>
 <main>
 <nav><a href="./">← QQQ Strategy Dashboard</a><span>Vertical spreads</span></nav>
@@ -70,7 +73,7 @@ function render(reset=false){
  const step=+$('step').value
  quotes=Array.from({length:Math.ceil(s*1.7/step)},(_,i)=>{const k=(i+1)*step,v=theoretical(s,k);const cents=Math.round(v*100),width=Math.round(100*+$('width').value),bid=Math.max(0,cents-Math.floor(width/2));return {k,sell:bid/100,buy:(bid+width)/100}})
  }
- const n=Math.min(quotes.length,innerWidth<560?8:12)
+ const n=Math.min(quotes.length,20)
  const slider=$('strikes')
  slider.max=quotes.length-n
  slider.disabled=quotes.length===n
@@ -87,12 +90,13 @@ function render(reset=false){
  $('low').textContent=valid.length?pct(lo):'—';$('high').textContent=valid.length?pct(hi):'—'
  $('note').textContent=valid.length+' valid pairs · '+(chain?'Short bid − protective ask':'Simulated short bid − protective ask')+' · Darker means more credit per dollar of margin.'
  if(!n){$('info').textContent='No quotes for this side and expiration.';return}
- g.style.maxWidth=(46+n*52)+'px';g.style.gridTemplateColumns='minmax(32px,43px) repeat('+n+',minmax(0,1fr))'
+ g.style.maxWidth=(46+n*52)+'px';g.style.gridTemplateColumns='minmax(32px,43px) repeat('+n+',minmax(33px,1fr))'
  function add(tag,txt=''){let el=document.createElement(tag);el.textContent=txt;g.append(el);return el}
  add('b');const top=cols.map(q=>add('b',q.k))
+ for(const header of top)header.classList.add('colHead')
  let best=Infinity
  data.forEach((row,i)=>{
- const left=add('b',rows[i].k)
+ const left=add('b',rows[i].k);left.classList.add('rowHead')
  row.forEach((d,j)=>{
  if(!d){add('i');return}
  const t=hi===lo?.6:(d.r-lo)/(hi-lo),el=add('button',d.r.toFixed(1)+'%')
@@ -141,7 +145,7 @@ $('model').onclick=()=>{chain=null;$('spot').value=base.spot;render(true)}
 $('call').onclick=()=>{calls=true;render(true)};$('put').onclick=()=>{calls=false;render(true)}
 for(const id of ['strikes','spot','step','iv','days','exp','width'])$(id).oninput=()=>render(['spot','step','exp'].includes(id))
 document.addEventListener('input',()=>edited=true);document.addEventListener('click',()=>edited=true)
-matchMedia('(max-width:559px)').onchange=()=>render(true)
+
 render(true)
 if(location.protocol.startsWith('http'))fetch('./index.html').then(r=>r.text()).then(html=>{
  const q=JSON.parse(html.split('id="payload" type="application/json">')[1].split('</script' + '>')[0]).QQQ
