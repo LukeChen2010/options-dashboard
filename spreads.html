@@ -12,17 +12,20 @@
 #grid b.benchmark{top:0;z-index:4;background:#102c40;color:white}
 #grid .benchmark.sel,#grid .benchmark:hover{z-index:2}
 #grid .rowHead{z-index:3}#grid b:first-child{z-index:5}
+#guide{margin-bottom:14px;border:1px dashed #83a9ac}#guide p{margin:5px 0}#progress{color:#00685e;font-weight:600}#error:not(:empty){padding:12px}#model{margin-top:6px}#guide.loaded h2,#guide.loaded>p:first-of-type{display:none}#guide.loaded{padding:8px 14px}
 </style>
 <main>
 <nav><a href="./">← QQQ Strategy Dashboard</a><span>Vertical spreads</span></nav>
-<header><div><h1>Premium on margin</h1><p id="status"></p></div><div class="flex"><button id="model" hidden>Use model</button><a href="https://www.cboe.com/data/quotes/qqq/options/" target="_blank" rel="noopener">Cboe chain ↗</a><button class="upload" id="upload">Import CSV</button><input type="file" hidden id="file" accept=".csv,.txt"></div></header>
+<header><div><h1>Premium on margin</h1><p id="status"></p></div><div class="flex"><button class="upload" id="refresh">Refresh from Cboe ↗</button><button id="upload">Load CSV</button><button id="reload" hidden>Reread linked CSV</button><input type="file" hidden id="file" accept=".csv,.txt"></div></header>
+<section id="guide"><h2>Load a QQQ quote snapshot</h2><p>Refresh opens <a href="https://www.cboe.com/data/quotes/qqq/options/" target="_blank" rel="noopener">Cboe’s delayed chain ↗</a>. Enter QQQ, choose all strikes and download the CSV. Drop it here or choose Load CSV. Files stay in this tab.</p><p id="progress" role="status"></p><button id="model">Preview simulated heat map</button></section>
+<p id="error" role="alert"></p><div id="workspace" hidden>
 <section><div class="flex bar"><label>Strategy<span class="flex"><button id="call">Bear call</button><button id="put">Bull put</button></span></label>
 <label>QQQ price ($)<input id="spot" type="number" min="1" max="10000" step=".01" value="678.67"></label>
 <label id="ivLabel">Flat IV (%)<input id="iv" type="number" value="17.4" min="1" max="200" step=".1"></label>
 <label id="daysLabel">Days to expiry<input type="number" id="days" min="1" max="730" value="31"></label>
 <label hidden id="expLabel">Expiration<select id="exp"></select></label>
-<label id="widthLabel">Assumed bid–ask per leg ($)<input type="number" id="width" min="0" max="100" step=".01" value="0.10"></label>
-<label id="stepLabel">Strike step<select id="step"><option value="1">$1</option><option value="2">$2</option><option value="3">$3</option><option value="4">$4</option><option selected value="5">$5</option><option value="10">$10</option></select></label><label hidden id="csvStepLabel">Min. strike step<select id="csvStep"><option value="0">All listed</option><option value="1">$1</option><option value="2">$2</option><option value="3">$3</option><option value="4">$4</option><option value="5">$5</option><option value="10">$10</option></select></label></div><p role="alert" id="error"></p></section>
+
+<label id="stepLabel">Strike step<select id="step"><option value="1">$1</option><option value="2">$2</option><option value="3">$3</option><option value="4">$4</option><option selected value="5">$5</option><option value="10">$10</option></select></label><label hidden id="csvStepLabel">Min. strike step<select id="csvStep"><option value="0">All listed</option><option value="1">$1</option><option value="2">$2</option><option value="3">$3</option><option value="4">$4</option><option value="5">$5</option><option value="10">$10</option></select></label></div></section>
 <article><section><div class="flex head"><h2 id="heading">Vertical credit spreads</h2><div class="scale"><span id="low"></span><span class="key"><span>OTM</span><span class="ramp"></span><span>ATM / ITM</span><span class="ramp hot"></span></span><span id="high"></span></div></div>
 <div class="range"><label><span>Strike range for both legs · <strong id="bounds"></strong></span><input type="range" id="strikes" min="0" step="1"></label></div>
 <div class="axis">Protective strike ($) →</div><div class="plot"><div class="axis vertical">Short strike ($)</div><div id="grid"></div></div>
@@ -31,11 +34,12 @@
 <p>Short bid minus protective ask, multiplied by 100, ÷ estimated Fidelity nonretirement margin, per 100 shares. Both legs expire together. Fees excluded. The color scale follows the visible range. ATM marks the nearest strike on the selected grid when strikes bracket QQQ. Each axis labels its own leg.</p>
 <p>Margin uses the smaller of strike width and the uncovered estimate. The estimate adds short premium to the greater of 25% of spot less out-of-the-money distance or 15% of spot for calls / 15% of short strike for puts.</p>
 <p>Actual house requirements and fills can differ. Credit is not realized profit. <a href="https://www.fidelity.com/trading/faqs-margin">Fidelity rules ↗</a></p>
-<p id="source"></p></details></aside></article>
+<p id="source"></p></details></aside></article></div>
 <details><summary>Import a QQQ option chain</summary><p>Choose all strikes on Cboe and download CSV. Import the file here, check the underlying price and choose one expiration. Files stay in your browser. Also accepts CSV with Expiration, Strike, Type, Bid, Ask and optional Spot columns. Use standard QQQ contracts only. Bid − ask sells at bid and buys at ask.</p></details>
 <div id="tip" hidden></div></main>
 <script>
 const $=id=>document.getElementById(id), money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD'}),pct=n=>n.toFixed(2)+'%', num=s=>s==null||!String(s).trim()?NaN:Number(String(s).replace(/[$,]/g,''))
+let linked=null,preview=false
 let calls=true,chain=null,quotes=[],pin,base={spot:678.67,iv:17.4,date:'2026-12-28',volDate:'2026-12-24'},edited=false
 function cdf(x){
  const a=Math.abs(x),t=1/(1+.2316419*a),q=.39894228*Math.exp(-a*a/2)*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))))
@@ -47,35 +51,38 @@ function theoretical(s,k){
 }
 function uncovered(a,s){
  const m=Math.max(.25*s-Math.max(0,(a.k-s)*(calls?1:-1)),.15*(calls?s:a.k))+a.sell
- return {x:a.k,sell:a.sell,c:a.sell,m,r:100*a.sell/m,be:a.k+(calls?a.sell:-a.sell),single:true}
+ return {shortAsk:a.buy,x:a.k,sell:a.sell,c:a.sell,m,r:100*a.sell/m,be:a.k+(calls?a.sell:-a.sell),single:true}
 }
 function spread(a,b,s){
  const w=(b.k-a.k)*(calls?1:-1),sell=a.sell,buy=b.buy,c=Math.round((sell-buy)*1000)/1000
  if(!(w>0&&c>0&&c<w&&sell>0&&buy>0))return
  const naked=uncovered(a,s).m
  const m=Math.min(w,naked)
- return {x:a.k,y:b.k,w,sell,buy,c,m,r:100*c/m,be:a.k+(calls?c:-c),limit:m<w?'Uncovered estimate':'Strike width'}
+ return {shortAsk:a.buy,longBid:b.sell,x:a.k,y:b.k,w,sell,buy,c,m,r:100*c/m,be:a.k+(calls?c:-c),limit:m<w?'Uncovered estimate':'Strike width'}
 }
 function display(d){
  if(d?.single){
- $('info').innerHTML='<div id="pair">Naked $'+d.x+(calls?' call':' put')+'</div><div id="rom">'+pct(d.r)+'</div><p>Short bid / estimated uncovered margin</p><dl>'+[['Short bid',money(d.sell)],['Premium',money(d.sell*100)],['Estimated margin',money(d.m*100)],['Max loss at expiry',calls?'Unlimited':money(100*(d.x-d.sell))],['Breakeven',money(d.be)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'
+ $('info').innerHTML='<div id="pair">Naked $'+d.x+(calls?' call':' put')+'</div><div id="rom">'+pct(d.r)+'</div><p>Short bid / estimated uncovered margin</p><dl>'+[['Short bid / ask',money(d.sell)+' / '+money(d.shortAsk)],['Bid–ask width',money(d.shortAsk-d.sell)],['Premium',money(d.sell*100)],['Estimated margin',money(d.m*100)],['Max loss at expiry',calls?'Unlimited':money(100*(d.x-d.sell))],['Breakeven',money(d.be)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'
  return
  }
- $('info').innerHTML=d?'<div id="pair">$'+d.x+' / $'+d.y+(calls?' calls':' puts')+'</div><div id="rom">'+pct(d.r)+'</div><p>Net credit / estimated margin</p><dl>'+[['Sell short (bid)',money(d.sell)],['Buy protection (ask)',money(d.buy)],['Net credit',money(d.c*100)],['Estimated margin',money(d.m*100)],['Margin basis',d.limit],['Strike width',money(d.w)],['Max loss at expiry',money((d.w-d.c)*100)],['Breakeven',money(d.be)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'<p>No usable bids in this range. Move the strike slider.</p>'
+ $('info').innerHTML=d?'<div id="pair">$'+d.x+' / $'+d.y+(calls?' calls':' puts')+'</div><div id="rom">'+pct(d.r)+'</div><p>Net credit / estimated margin</p><dl>'+[['Short bid / ask',money(d.sell)+' / '+money(d.shortAsk)],['Long bid / ask',money(d.longBid)+' / '+money(d.buy)],['Widths (short / long)',money(d.shortAsk-d.sell)+' / '+money(d.buy-d.longBid)],['Net credit',money(d.c*100)],['Estimated margin',money(d.m*100)],['Margin basis',d.limit],['Strike width',money(d.w)],['Max loss at expiry',money((d.w-d.c)*100)],['Breakeven',money(d.be)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'<p>No usable bids in this range. Move the strike slider.</p>'
 }
 function shade(t,warm){
  const colors=warm?[[255,242,163],[255,179,68],[224,82,32],[146,15,34]]:[[227,247,241],[101,197,178],[19,130,125],[7,52,85]],i=Math.min(2,Math.floor(t*3))
  return 'rgb('+colors[i].map((n,j)=>Math.round(n+(colors[i+1][j]-n)*(3*t-i))).join(',')+')'
 }
 function render(reset=false){
+ $('workspace').hidden=!chain&&!preview
+ $('model').hidden=!!chain||preview
+ if(!chain&&!preview){$('status').textContent='No quotes loaded · Manual CSV refresh';return}
  const s=+$('spot').value,g=$('grid'),tip=$('tip')
  tip.hidden=true;g.replaceChildren();$('note').textContent='';pin=null;display(null)
  $('error').textContent='';$('call').setAttribute('aria-pressed',calls);$('put').setAttribute('aria-pressed',!calls)
- for(const id of ['ivLabel','daysLabel','stepLabel','widthLabel'])$(id).hidden=!!chain
- for(const id of ['expLabel','model','csvStepLabel'])$(id).hidden=!chain
- $('status').textContent=chain?'Short bid − protective ask · Imported QQQ quotes · '+chain.name+' · '+$('exp').value:'Simulated bid/ask · Import CSV for market quotes · '+$('days').value+' DTE'
- $('source').textContent=chain?'Verify timestamp and QQQ spot against your file. Imported prices are snapshots.':'Each leg uses the assumed full bid–ask width centered on its model price, with any odd cent added to the ask and a zero bid floor. European model with flat volatility, zero rates and dividends, rounded to cents. Starting QQQ close '+money(base.spot)+' ('+base.date+'), IV30 '+base.iv+'% ('+base.volDate+').'
- if(['spot',...chain?[]:['iv','days','width']].some(id=>!$(id).value||!$(id).validity.valid)){ $('error').textContent='Enter valid model inputs and QQQ price.';return }
+ for(const id of ['ivLabel','daysLabel','stepLabel'])$(id).hidden=!!chain
+ for(const id of ['expLabel','csvStepLabel'])$(id).hidden=!chain
+ $('status').textContent=chain?'Short bid − protective ask · Imported QQQ quotes · '+chain.name+' · '+chain.stamp+' · Exp. '+$('exp').value:'Preview only · Simulated $0.10 bid–ask width · '+$('days').value+' DTE'
+ $('source').textContent=chain?'Verify timestamp and QQQ spot against your file. Imported prices are snapshots.':'Preview only. Each leg uses a simulated $0.10 bid–ask width centered on its model price, with any odd cent added to the ask and a zero bid floor. European model with flat volatility, zero rates and dividends, rounded to cents. Starting QQQ close '+money(base.spot)+' ('+base.date+'), IV30 '+base.iv+'% ('+base.volDate+').'
+ if(['spot',...chain?[]:['iv','days']].some(id=>!$(id).value||!$(id).validity.valid)){ $('low').textContent=$('high').textContent=$('bounds').textContent='—';$('error').textContent='Enter a valid QQQ price and check the inputs.';return }
  if(chain){
  const map=new Map()
  for(const r of chain.rows)if(r.call===calls&&r.exp===$('exp').value){
@@ -88,7 +95,7 @@ function render(reset=false){
  }
  }else{
  const step=+$('step').value
- quotes=Array.from({length:Math.ceil(s*1.7/step)},(_,i)=>{const k=(i+1)*step,v=theoretical(s,k);const cents=Math.round(v*100),width=Math.round(100*+$('width').value),bid=Math.max(0,cents-Math.floor(width/2));return {k,sell:bid/100,buy:(bid+width)/100}})
+ quotes=Array.from({length:Math.ceil(s*1.7/step)},(_,i)=>{const k=(i+1)*step,v=theoretical(s,k);const cents=Math.round(v*100),width=10,bid=Math.max(0,cents-Math.floor(width/2));return {k,sell:bid/100,buy:(bid+width)/100}})
  }
  const nearest=quotes.reduce((best,q)=>Math.abs(q.k-s)<Math.abs(best-s)?q.k:best,Infinity)
  const atm=quotes.length&&quotes[0].k<=s&&quotes.at(-1).k>=s?nearest:s
@@ -154,23 +161,51 @@ function parseCSV(txt){
  else if(h.lastIndexOf('bid')>bi){push(true,bi,ai);push(false,h.lastIndexOf('bid'),h.lastIndexOf('ask'))}
  }
  if(!rows.length)throw Error('No valid quotes. Check the CSV format below.')
- return {rows,spot}
+ const stamp=lines.slice(0,i).find(l=>/^"?Date:/i.test(l.trim()))?.split(/,\s*"?Bid:/i)[0].replace(/"/g,'').trim()||'Quote time unavailable'
+ return {rows,spot,stamp}
 }
-$('upload').onclick=()=>$('file').click()
-$('file').onchange=async e=>{
- const f=e.target.files[0];if(!f)return
+$('refresh').onclick=()=>{
+ $('guide').classList.remove('loaded')
+ $('progress').textContent='Waiting for a new export. '+(linked?'Overwrite the linked CSV and select Reread linked CSV, or load a new file. ':'')+(chain?'Previous quotes remain displayed.':'')
+ window.open('https://www.cboe.com/data/quotes/qqq/options/','_blank','noopener,noreferrer')
+}
+async function loadQuotes(f,handle=null){
  try{
- const parsed=parseCSV(await f.text())
- chain={...parsed,name:f.name};$('exp').replaceChildren(...[...new Set(chain.rows.map(r=>r.exp))].map(v=>new Option(v,v)))
- if(chain.spot>0)$('spot').value=chain.spot
+ const raw=await f.text()
+ const parsed=parseCSV(raw)
+ if(/Last:/i.test(raw.split(/\r?\n/)[0])&&!/\bQQQ\b/i.test(raw.split(/\r?\n/)[0])&&!/\bQQQ\d{6}[CP]\d{8}\b/i.test(raw))throw Error('Choose a standard QQQ option chain.')
+ const prev=$('exp').value,exps=[...new Set(parsed.rows.map(r=>r.exp))]
+ const same=chain&&chain.raw===raw
+ chain={...parsed,name:f.name,raw}
+ linked=handle
+ $('reload').hidden=!linked
+ $('exp').replaceChildren(...exps.map(v=>new Option(v,v)))
+ if(exps.includes(prev))$('exp').value=prev
+ if(!parsed.rows.some(r=>r.exp===$('exp').value&&r.call===calls))calls=!calls
+ $('spot').value=chain.spot>0?chain.spot:''
+ $('guide').classList.add('loaded')
+ $('progress').textContent=(same?'File unchanged · ':'Loaded '+new Date().toLocaleTimeString()+' · ')+parsed.rows.length+' contracts · '+exps.length+' expirations'
  render(true)
- if(!chain.spot)$('error').textContent='No spot in CSV. Verify the QQQ price above.'
- }catch(err){$('error').textContent=err.message}
- e.target.value=''
+ if(!chain.spot)$('error').textContent='Enter QQQ spot for this snapshot to calculate margin.'
+ }catch(err){$('error').textContent='Import failed. '+err.message+(chain?' Previous quotes retained.':'')}
 }
-$('model').onclick=()=>{chain=null;$('spot').value=base.spot;render(true)}
+$('upload').onclick=async()=>{
+ if(window.showOpenFilePicker){
+ try{
+ const [handle]=await window.showOpenFilePicker({types:[{description:'Option chain',accept:{'text/csv':['.csv','.txt']}}]})
+ await loadQuotes(await handle.getFile(),handle)
+ return
+ }catch(e){if(e.name==='AbortError')return}
+ }
+ $('file').click()
+}
+$('reload').onclick=async()=>{try{await loadQuotes(await linked.getFile(),linked)}catch(e){$('error').textContent='Choose Load CSV to reconnect the file.'}}
+$('file').onchange=e=>{const f=e.target.files[0];if(f)loadQuotes(f);e.target.value=''}
+document.addEventListener('dragover',e=>e.preventDefault())
+document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)loadQuotes(f)})
+$('model').onclick=()=>{preview=true;render(true)}
 $('call').onclick=()=>{calls=true;render(true)};$('put').onclick=()=>{calls=false;render(true)}
-for(const id of ['strikes','spot','step','csvStep','iv','days','exp','width'])$(id).oninput=()=>render(['spot','step','csvStep','exp'].includes(id))
+for(const id of ['strikes','spot','step','csvStep','iv','days','exp'])$(id).oninput=()=>render(['spot','step','csvStep','exp'].includes(id))
 document.addEventListener('input',()=>edited=true);document.addEventListener('click',()=>edited=true)
 
 render(true)
